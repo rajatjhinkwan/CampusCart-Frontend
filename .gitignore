@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Sub-repositories
+my-backend/
+my-project/
+mobile-app/
+tag-it/
+ds-service/
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# IDEs
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

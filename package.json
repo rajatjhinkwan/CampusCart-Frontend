@@ -1,0 +1,21 @@
+{
+  "name": "minor-project-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && cd my-backend && npm install && cd ../my-project && npm install --legacy-peer-deps",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd my-backend && npm run dev",
+    "dev:frontend": "cd my-project && npm run dev",
+    "build": "cd my-project && npm run build",
+    "start": "cd my-backend && npm start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "dependencies": {
+    "expo-auth-session": "^7.0.10",
+    "expo-crypto": "^15.0.8",
+    "expo-web-browser": "^15.0.10"
+  }
+}
