@@ -56,6 +56,22 @@ The backend is configured for Vercel Serverless Functions.
 - **Automation**: Root scripts to manage the monorepo-style structure.
 - **Developer Experience**: `nodemon` added for backend auto-restarts.
 
-## Environment Variables
+## Demo data (local development)
+
+Seed sample listings and a demo account:
+
+```bash
+cd my-backend
+npm run seed:demo
+```
+
+Demo login (seller): `demo@campsus.local` / `Demo1234!`
+
+Demo login (buyer — use to test messaging sellers): `buyer@campsus.local` / `Demo1234!`
+
+Seeded demo data includes products, a room, services, jobs, and service requests.
+
+The dev frontend proxies `/api` to `http://127.0.0.1:5000` by default. Override with `VITE_API_PROXY_TARGET` in `my-project/.env` if needed.
+
 
 Make sure to set up your `.env` files in both `my-project` and `my-backend` based on the requirements (Cloudinary, MongoDB URI, etc.).
