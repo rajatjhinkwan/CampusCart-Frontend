@@ -1,17 +1,22 @@
 # Dependencies
 node_modules/
 
-# Sub-repositories
-my-backend/
-my-project/
-mobile-app/
-tag-it/
-ds-service/
+# App dependencies and build output
+my-backend/node_modules/
+my-project/node_modules/
+my-project/dist/
+my-project/dev-dist/
 
-# Local env files
+# Environment secrets (never commit)
 .env
 .env.local
 .env.*.local
+**/.env
+
+# Sibling projects not part of the main web app
+mobile-app/
+tag-it/
+ds-service/
 
 # IDEs
 .vscode/
