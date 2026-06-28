@@ -36,18 +36,30 @@ npm run build
 
 ## Deployment
 
-### Frontend (Netlify/Vercel)
+### Frontend (Vercel)
 
-The frontend is ready for deployment on Netlify or Vercel.
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Routing:** A `_redirects` file is included for Netlify. Vercel automatically handles Vite apps.
+- **Root directory:** `my-project`
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+- **SPA routing:** `my-project/vercel.json` rewrites all routes to `index.html`
+- **Required env var:** `VITE_API_BASE_URL=https://campuscart-backend-34qc.onrender.com` (see `my-project/.env.example`)
 
-### Backend (Vercel)
+Legacy Netlify config (`netlify.toml`) is kept for reference; production frontend is on Vercel.
 
-The backend is configured for Vercel Serverless Functions.
-- A `vercel.json` file is included in `my-backend`.
-- **Note on WebSockets:** Socket.io may not function correctly on serverless platforms like Vercel due to connection timeouts. For production real-time features, consider hosting the backend on a VPS (DigitalOcean, EC2) or a container platform (Render, Railway), or use a dedicated WebSocket service like Pusher.
+### Backend (Render)
+
+- **Root directory:** `my-backend`
+- **Start command:** `npm start`
+- **Required env vars:** see `my-backend/.env.example` (`MONGO_URI`, `JWT_SECRET`, `CORS_ORIGINS`, Cloudinary, etc.)
+- **CORS example for Render:**
+  ```
+  CORS_ORIGINS=https://campus-cart-frontend-kye8.vercel.app,http://localhost:5173,https://localhost:5173
+  ```
+- All `*.vercel.app` preview URLs are allowed automatically.
+
+### Backend (Vercel — optional / legacy)
+
+The backend includes a `vercel.json` for serverless deployment. **Socket.io real-time features work best on Render or a long-running Node process**, not Vercel serverless.
 
 ## Features Added
 
