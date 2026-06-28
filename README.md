@@ -51,7 +51,6 @@ The backend is configured for Vercel Serverless Functions.
 
 ## Features Added
 
-- **PWA Support**: The frontend is now a Progressive Web App. It can be installed on devices and works offline (caching assets).
 - **Performance**: Route lazy loading and code splitting have been implemented to improve initial load times.
 - **Automation**: Root scripts to manage the monorepo-style structure.
 - **Developer Experience**: `nodemon` added for backend auto-restarts.
