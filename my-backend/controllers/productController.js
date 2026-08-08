@@ -892,23 +892,6 @@ exports.recommendProducts = handleAsync(async (req, res) => {
   let priceMin = minPrice !== undefined && minPrice !== null ? Number(minPrice) : null;
   let priceMax = maxPrice !== undefined && maxPrice !== null ? Number(maxPrice) : null;
 
-  if ((priceMin === null || Number.isNaN(priceMin)) && (priceMax === null || Number.isNaN(priceMax))) {
-    const dsUrl = process.env.DS_SERVICE_URL || "http://localhost:8000/predict-price";
-    try {
-      const resp = await axios.post(dsUrl, {
-        category: brand,
-        condition: condition || "Used",
-        original_price: 10000,
-      });
-      const rec = Number(resp.data && resp.data.recommended_price);
-      if (!Number.isNaN(rec) && rec > 0) {
-        targetPrice = rec;
-        priceMin = Math.floor(rec * 0.5);
-        priceMax = Math.ceil(rec * 1.6);
-      }
-    } catch (e) {}
-  }
-
   if (priceMin !== null && !Number.isNaN(priceMin)) {
     filter.price = { ...(filter.price || {}), $gte: priceMin };
   }

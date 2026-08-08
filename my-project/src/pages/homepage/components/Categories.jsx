@@ -17,13 +17,13 @@ function Categories() {
     width: "100%",
     display: "flex",
     justifyContent: "center",
-    padding: "40px 0",
+    padding: "24px 0",
     backgroundColor: "#fff",
   };
 
   const containerStyle = {
     display: "grid",
-    gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(1, 1fr)",
+    gridTemplateColumns: isDesktop ? "repeat(5, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(1, 1fr)",
     justifyContent: "center",
     alignItems: "stretch",
     gap: "24px",
@@ -85,12 +85,11 @@ function Categories() {
   };
 
   const cards = [
-    { icon: "fa-bag-shopping", name: "Product Resell", desc: "Buy and sell pre-owned products", color: "#3B82F6", route: "/browse?tab=Products" },
-    { icon: "fa-house", name: "Rooms", desc: "Find rooms & roommates nearby", color: "#10B981", route: "/browse?tab=Rooms" },
-    { icon: "fa-screwdriver-wrench", name: "Services", desc: "Hire local professionals & experts", color: "#8B5CF6", route: "/browse?tab=Services" },
-    { icon: "fa-briefcase", name: "Jobs", desc: "Find jobs & internship opportunities", color: "#EF4444", route: "/browse?tab=Jobs" },
-    { icon: "fa-car-side", name: "Ride Share", desc: "Carpooling & ride sharing services", color: "#0EA5E9", route: "/rides" },
-    { icon: "fa-clipboard-list", name: "Requests", desc: "Post what you need or offer help", color: "#F97316", route: "/requests" },
+    { icon: "fa-bag-shopping", name: "Products", desc: "Buy and sell pre-owned items", color: "#3B82F6", route: "/browse?tab=Products" },
+    { icon: "fa-house", name: "Rooms", desc: "Find rooms and flats nearby", color: "#10B981", route: "/browse?tab=Rooms" },
+    { icon: "fa-screwdriver-wrench", name: "Services", desc: "Hire local professionals", color: "#8B5CF6", route: "/browse?tab=Services" },
+    { icon: "fa-briefcase", name: "Jobs", desc: "Jobs and internships", color: "#EF4444", route: "/browse?tab=Jobs" },
+    { icon: "fa-bus", name: "Transport", desc: "Find rides and transport", color: "#0EA5E9", route: "/browse?tab=Transport" },
   ];
 
   return (

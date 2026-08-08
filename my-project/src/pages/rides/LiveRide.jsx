@@ -72,11 +72,16 @@ const LiveRide = () => {
     });
     s.on('rideCancelled', (p) => {
         if (p && String(p.rideId) === String(rideId)) {
-            setRide((r) => r ? { ...r, status: 'CANCELLED' } : r);
-            toast.error(`Ride cancelled: ${p.reason || 'No reason'}`);
-            if (p.cancelledBy !== user?._id) {
-                navigate('/rides/accept');
-            }
+            setRide((r) => {
+              if (!r) return r;
+              toast.error(`Ride cancelled: ${p.reason || 'No reason'}`);
+              if (String(p.cancelledBy) !== String(user?._id)) {
+                const driverId = r.assignedDriverId?._id || r.assignedDriverId;
+                const isCurrentDriver = String(driverId) === String(user?._id || user?.id);
+                navigate(isCurrentDriver ? '/rides/accept' : '/rides');
+              }
+              return { ...r, status: 'CANCELLED' };
+            });
         }
     });
     s.on('rideCompleted', (p) => {
@@ -134,21 +139,34 @@ const LiveRide = () => {
   useEffect(() => {
     if (!navigator.geolocation) return;
     try {
-      const id = navigator.geolocation.watchPosition((pos) => {
-        const { latitude, longitude } = pos.coords || {};
-        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-          setPassengerLoc({ lat: latitude, lng: longitude });
-        }
-      }, (err) => { console.warn(err); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+      const id = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords || {};
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+          const loc = { lat: latitude, lng: longitude };
+          if (isDriver) {
+            setDriverLoc(loc);
+            socketRef.current?.emit("driverLocationUpdate", {
+              rideId,
+              lat: latitude,
+              lng: longitude,
+            });
+          } else {
+            setPassengerLoc(loc);
+          }
+        },
+        (err) => { console.warn(err); },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
       watchIdRef.current = id;
     } catch (err) { console.warn(err); }
     return () => {
-      const id = watchIdRef.current;
-      if (id && navigator.geolocation && navigator.geolocation.clearWatch) {
-        try { navigator.geolocation.clearWatch(id); } catch (err) { console.warn(err); }
+      const watchId = watchIdRef.current;
+      if (watchId != null && navigator.geolocation?.clearWatch) {
+        try { navigator.geolocation.clearWatch(watchId); } catch (err) { console.warn(err); }
       }
     };
-  }, []);
+  }, [rideId, isDriver]);
 
   const handleBack = () => {
     navigate('/rides/accept');

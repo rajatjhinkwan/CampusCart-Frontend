@@ -20,7 +20,6 @@ router.use("/services", require("./serviceRoutes"));
 router.use("/jobs", require("./jobRoutes"));
 router.use("/rides", require("./rideRoutes"));
 router.use("/transports", require("./transportRoutes"));
-router.use("/ml", require("./mlRoutes"));
 
 
 

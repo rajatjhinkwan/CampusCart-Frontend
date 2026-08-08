@@ -551,6 +551,23 @@ const AcceptRides = () => {
                   </div>
                   
                   <div style={styles.modalFooter}>
+                    {canAccept && (
+                      <button
+                        type="button"
+                        style={{
+                          ...styles.closeButton,
+                          background: '#2563eb',
+                          color: '#fff',
+                          border: 'none',
+                          marginRight: '10px',
+                          opacity: isAccepting ? 0.7 : 1,
+                        }}
+                        onClick={onAcceptFromModal}
+                        disabled={isAccepting}
+                      >
+                        {isAccepting ? 'Accepting...' : 'Accept ride'}
+                      </button>
+                    )}
                     <button 
                       type="button" 
                       style={styles.closeButton}

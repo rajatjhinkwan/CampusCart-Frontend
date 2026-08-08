@@ -1,11 +1,11 @@
 const mongoose = require('mongoose');
 const { connectDB } = require('./config/db');
-const { 
-    initializeDSA, 
-    searchTrie, 
-    productCache, 
-    emailQueue, 
-    recommendationGraph 
+const {
+    initializeDSA,
+    searchTrie,
+    productCache,
+    emailQueue,
+    recommendationGraph
 } = require('./utils/dsaManager');
 
 async function verifyDSA() {
@@ -77,7 +77,7 @@ async function verifyDSA() {
     console.log("--------------------------------------------------");
 
     console.log("\n🎉 ALL CHECKS COMPLETED.");
-    
+
     // Close DB connection
     await mongoose.connection.close();
     process.exit(0);
@@ -87,3 +87,4 @@ verifyDSA().catch(err => {
     console.error("❌ Verification Failed:", err);
     process.exit(1);
 });
+    

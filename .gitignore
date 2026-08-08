@@ -15,8 +15,6 @@ my-project/dev-dist/
 
 # Sibling projects not part of the main web app
 mobile-app/
-tag-it/
-ds-service/
 
 # IDEs
 .vscode/

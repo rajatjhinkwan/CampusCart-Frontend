@@ -15,8 +15,6 @@ const ResetPassword = lazy(() => import("./pages/reset-password"));
 const SearchResults = lazy(() => import("./pages/search-results"));
 const Messages = lazy(() => import("./pages/messages"));
 const UserDashboard = lazy(() => import("./pages/user-dashboard"));
-const UserNotifications = lazy(() => import("./pages/user-notifications"));
-const UserDashboard1 = lazy(() => import("./pages/user-dashboard1"));
 const UserProfile = lazy(() => import("./pages/user-profile"));
 const PublicProfile = lazy(() => import("./pages/public-profile/index.jsx"));
 const Browse = lazy(() => import("./pages/browse"));
@@ -60,9 +58,7 @@ const TermsOfService = lazy(() => import("./pages/support/TermsOfService"));
 const CookiePolicy = lazy(() => import("./pages/support/CookiePolicy"));
 const ReportIssue = lazy(() => import("./pages/support/ReportIssue"));
 
-// Test pages
-const Testlocation = lazy(() => import("./testlocation"));
-const TestNotifications = lazy(() => import("./pages/TestNotifications"));
+// Static/Info pages lazy
 
 const LoadingFallback = () => (
   <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
@@ -102,21 +98,19 @@ const Routes = () => {
             <Route path="/user-messages" element={isAuthenticated ? <Messages /> : <UserLogin />} />
             <Route path="/messages" element={<Navigate to="/user-messages" replace />} />
             <Route path="/user-dashboard" element={isAuthenticated ? <UserDashboard /> : <UserLogin />} />
-            <Route path="/user-notifications" element={isAuthenticated ? <UserNotifications /> : <UserLogin />} />
-            <Route path="/user-dashboard1" element={<UserDashboard1 />} />
+            <Route path="/user-notifications" element={<Navigate to="/notifications" replace />} />
             <Route path="/user-profile" element={isAuthenticated ? <UserProfile /> : <UserLogin />} />
             <Route path="/profile/:userId" element={<PublicProfile />} />
             <Route path="/browse" element={<Browse />} />
             <Route path="/rooms" element={<Browse />} />
             <Route path="/productPage" element={<ProductPage />} />
             <Route path="/product/:id" element={<ProductPage />} />
-            <Route path="/testlocation" element={<Testlocation />} />
             <Route path="/notifications" element={isAuthenticated ? <Notifications /> : <UserLogin />} />
             <Route path="/user-listings" element={isAuthenticated ? <MyListings /> : <UserLogin />} />
             <Route path="/user-favorites" element={isAuthenticated ? <WishlistPage /> : <UserLogin />} />
+            <Route path="/wishlist" element={<Navigate to="/user-favorites" replace />} />
             <Route path="/settings" element={isAuthenticated ? <SettingsComp /> : <UserLogin />} />
             <Route path="/sell-item" element={isAuthenticated ? <SellItem /> : <UserLogin />} />
-            <Route path="/test-notifications" element={<TestNotifications />} />
             <Route path="/rooms/:id" element={<RoomPage />} />
             <Route path="/services/:id" element={<ServicePage />} />
             <Route path="/jobs/:id" element={<JobsPage />} />

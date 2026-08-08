@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import axios from '../../lib/axios';
+import { getApiBaseUrl } from '../../lib/apiConfig';
 
 import Navbar from '../../components/navbar';
 import SearchFilter from './components/SearchFilter';
@@ -16,6 +17,7 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState("Products"); // Current active tab
   const [searchText, setSearchText] = useState("");
   const [searchLocation, setSearchLocation] = useState("");
+  const [locating, setLocating] = useState(false);
   const [width, setWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
   const isMobile = width < 640;
   const isTablet = width >= 640 && width < 1024;
@@ -115,15 +117,6 @@ const Index = () => {
     container: { display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? '16px' : (isTablet ? '24px' : '30px'), maxWidth: isDesktop ? '1400px' : '100%', width: '100%', alignItems: isMobile ? 'stretch' : 'flex-start' },
     sidebarWrapper: { flexShrink: 0, position: isMobile ? 'static' : 'sticky', top: '70px', width: isMobile ? '100%' : 'auto' },
     listWrapper: { flexGrow: 1, minWidth: 0, paddingTop: isMobile ? '8px' : '20px' },
-    btnStyle: (isActive) => ({
-      padding: isMobile ? '8px 12px' : '10px 20px',
-      margin: isMobile ? '0 6px' : '0 10px',
-      borderRadius: '8px',
-      border: 'none',
-      backgroundColor: isActive ? '#1d4ed8' : '#3b82f6',
-      color: '#ffffff',
-      cursor: 'pointer',
-    }),
     hero: {
       width: '100%',
       background: 'linear-gradient(135deg, #2563EB 0%, #0EA5E9 60%, #14B8A6 100%)',
@@ -139,9 +132,26 @@ const Index = () => {
     },
     heroTitle: { fontSize: isMobile ? '24px' : '34px', fontWeight: 800, marginBottom: '6px' },
     heroSub: { fontSize: isMobile ? '14px' : '16px', opacity: 0.9, marginBottom: '18px' },
+    locationRow: {
+      display: 'flex',
+      gap: isMobile ? '8px' : '10px',
+      alignItems: 'stretch',
+    },
+    locationBtn: {
+      padding: isMobile ? '10px 12px' : '12px 16px',
+      borderRadius: isMobile ? '16px' : '999px',
+      border: 'none',
+      background: '#2563eb',
+      color: '#ffffff',
+      fontWeight: 600,
+      fontSize: isMobile ? '13px' : '14px',
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+      flexShrink: 0,
+    },
     searchRow: {
       display: 'grid',
-      gridTemplateColumns: isMobile ? '1fr' : (isTablet ? '1fr 1fr auto' : '1fr 220px auto'),
+      gridTemplateColumns: isMobile ? '1fr' : (isTablet ? '1fr 1fr auto auto' : '1fr 220px auto auto'),
       gap: isMobile ? '8px' : '12px',
       background: '#ffffff',
       padding: isMobile ? '8px' : '10px',
@@ -235,6 +245,37 @@ const Index = () => {
     }
   };
 
+  const findMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const apiBase = getApiBaseUrl() || window.location.origin;
+          const photonUrl = import.meta.env.VITE_PHOTON_PROXY_BASE || `${apiBase}/api/geo/photon`;
+          const r = await fetch(`${photonUrl}/reverse?lat=${latitude}&lon=${longitude}`, {
+            headers: { Accept: "application/json" },
+          });
+          if (r.ok) {
+            const d = await r.json();
+            const p = d.features?.[0]?.properties || {};
+            const cityName = p.city || p.town || p.village || p.county || p.state || "";
+            setSearchLocation(cityName || `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`);
+          } else {
+            setSearchLocation(`${latitude.toFixed(2)}, ${longitude.toFixed(2)}`);
+          }
+        } catch {
+          setSearchLocation("");
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => setLocating(false),
+      { timeout: 10000, enableHighAccuracy: false }
+    );
+  };
+
   return (
     <div style={styles.pageWrapper}>
       <Navbar />
@@ -251,13 +292,32 @@ const Index = () => {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
             />
-            <input
-              style={styles.searchInput}
-              placeholder={activeTab === "Transport" ? "To City..." : "Location"}
-              value={searchLocation}
-              onChange={(e) => setSearchLocation(e.target.value)}
-            />
-            <button style={styles.searchButton} onClick={onSearch}>Search</button>
+            {isMobile ? (
+              <div style={styles.locationRow}>
+                <input
+                  style={{ ...styles.searchInput, flex: 1 }}
+                  placeholder={activeTab === "Transport" ? "To City..." : "Location"}
+                  value={searchLocation}
+                  onChange={(e) => setSearchLocation(e.target.value)}
+                />
+                <button type="button" style={styles.locationBtn} onClick={findMyLocation} disabled={locating}>
+                  {locating ? "..." : "Find location"}
+                </button>
+              </div>
+            ) : (
+              <input
+                style={styles.searchInput}
+                placeholder={activeTab === "Transport" ? "To City..." : "Location"}
+                value={searchLocation}
+                onChange={(e) => setSearchLocation(e.target.value)}
+              />
+            )}
+            {!isMobile && (
+              <button type="button" style={styles.locationBtn} onClick={findMyLocation} disabled={locating}>
+                {locating ? "Finding..." : "Find location"}
+              </button>
+            )}
+            <button type="button" style={styles.searchButton} onClick={onSearch}>Search</button>
           </div>
           <div style={styles.chipRow}>
             {popularChips.map((c) => (
@@ -267,18 +327,6 @@ const Index = () => {
             ))}
           </div>
         </div>
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'center', padding: '20px 0', background: '#fff', borderBottom: '1px solid #e2e8f0', overflowX: 'auto' }}>
-        {["Products", "Rooms", "Services", "Jobs", "Transport"].map(tab => (
-          <button
-            key={tab}
-            style={styles.btnStyle(activeTab === tab)}
-            onClick={() => { setActiveTab(tab); setFilters({}); setSearchText(""); setSearchLocation(""); }}
-          >
-            {tab}
-          </button>
-        ))}
       </div>
 
       <div style={styles.mainContent}>

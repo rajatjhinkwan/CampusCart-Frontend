@@ -35,12 +35,6 @@ export default function ServiceDetail() {
     const [activeImage, setActiveImage] = useState(null);
     const [reportReason, setReportReason] = useState("");
     const [reportMessage, setReportMessage] = useState("");
-    const dummyReviews = [
-        { id: 1, user: "Meera", rating: 5, date: "2025-08-01", text: "Excellent service, quick response and professional." },
-        { id: 2, user: "Sanjay", rating: 4, date: "2025-07-12", text: "Good work, reasonable pricing." },
-        { id: 3, user: "Isha", rating: 5, date: "2025-06-25", text: "Highly recommended, very polite and punctual." }
-    ];
-    const avgRating = dummyReviews.reduce((a, r) => a + r.rating, 0) / dummyReviews.length;
 
     useEffect(() => {
         fetchService();

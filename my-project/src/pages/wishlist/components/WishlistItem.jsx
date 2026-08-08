@@ -9,11 +9,11 @@ const styles = {
   },
 };
 
-export default function WishlistItem({ items = [] }) {
+export default function WishlistItem({ items = [], onRemoved }) {
   return (
     <div style={styles.grid}>
       {items.map((item) => (
-        <ProductCard key={item.id} product={item} />
+        <ProductCard key={item.id} product={item} onWishlistChange={onRemoved} />
       ))}
     </div>
   );

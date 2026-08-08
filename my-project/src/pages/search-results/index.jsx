@@ -16,9 +16,16 @@ const Index = () => {
   const q = searchParams.get("q") || "";
   const category = searchParams.get("category") || "";
   const location = searchParams.get("location") || "";
+  const tabParam = searchParams.get("tab");
   const [searchText, setSearchText] = useState(q);
   const [searchLocation, setSearchLocation] = useState(location);
   const [selectedCategory, setSelectedCategory] = useState(category);
+
+  useEffect(() => {
+    if (tabParam && ["Products", "Rooms", "Services", "Jobs"].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
 
   useEffect(() => {
     const run = async () => {
@@ -81,20 +88,6 @@ const Index = () => {
   const styles = {
     page: { paddingTop: 70 },
     container: { padding: "0 0 20px 0" },
-    tabs: { display: "flex", gap: "10px", marginBottom: "16px" },
-    tab: {
-      padding: "8px 12px",
-      border: "1px solid #e5e7eb",
-      borderRadius: 8,
-      background: "#fff",
-      cursor: "pointer",
-      fontSize: 14,
-    },
-    tabActive: {
-      background: "#2563eb",
-      color: "#fff",
-      borderColor: "#2563eb",
-    },
     header: { fontSize: 20, fontWeight: 600, marginBottom: 8 },
     sub: { color: "#6b7280", fontSize: 14 },
     hero: {
@@ -194,18 +187,6 @@ const Index = () => {
     setIsNotifying((prev) => !prev);
   };
 
-  const TabButton = ({ label }) => (
-    <button
-      onClick={() => setActiveTab(label)}
-      style={{
-        ...styles.tab,
-        ...(activeTab === label ? styles.tabActive : {}),
-      }}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div style={styles.page}>
       <Navbar />
@@ -272,13 +253,6 @@ const Index = () => {
                     {isNotifying ? "Notifying" : "Notify Me"}
                 </button>
             )}
-        </div>
-
-        {/* Tabs */}
-        <div style={styles.tabs}>
-          {["Products", "Rooms", "Services", "Jobs"].map((tab) => (
-            <TabButton key={tab} label={tab} />
-          ))}
         </div>
       </div>
       <SearchFilterList products={items} loading={loading} error={error} type={activeTab} query={q} />

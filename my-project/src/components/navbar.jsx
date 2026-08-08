@@ -394,10 +394,36 @@ const Navbar = () => {
 
                 {/* Profile */}
                 <div style={styles.profileWrapper} ref={profileRef}>
+                  {!isMobile && (
+                    <span
+                      style={{
+                        fontSize: "14px",
+                        fontWeight: 600,
+                        color: "#374151",
+                        marginRight: "8px",
+                        cursor: "pointer",
+                        maxWidth: "120px",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                      onClick={() => {
+                        setShowProfileCard(false);
+                        navigate("/user-profile");
+                      }}
+                      title={user?.name || "Profile"}
+                    >
+                      {user?.name?.split(" ")[0] || "Profile"}
+                    </span>
+                  )}
                   <img
                     src={resolveAvatarUrl(user?.avatar) || user?.image || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"}
                     style={styles.profileImg}
                     onClick={() => setShowProfileCard((prev) => !prev)}
+                    onDoubleClick={() => {
+                      setShowProfileCard(false);
+                      navigate("/user-profile");
+                    }}
                     onMouseEnter={(e) => e.currentTarget.style.borderColor = "#9ca3af"}
                     onMouseLeave={(e) => e.currentTarget.style.borderColor = "#e5e7eb"}
                     alt="Profile"

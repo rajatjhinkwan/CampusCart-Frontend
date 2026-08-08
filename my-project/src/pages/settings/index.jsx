@@ -111,7 +111,11 @@ export default function SettingsPage() {
         bio: user.bio || "",
         institution: user.institution || "",
         phone: user.phone || "",
-        location: user.location || "",
+        location: typeof user.location === "string"
+          ? user.location
+          : (user.location?.city
+            ? [user.location.city, user.location.state].filter(Boolean).join(", ")
+            : ""),
         profileImage: resolveAvatarUrl(user.avatar) || "",
       }));
 

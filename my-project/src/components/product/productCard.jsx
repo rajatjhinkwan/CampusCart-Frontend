@@ -39,7 +39,7 @@ const normalizeLocation = (loc) => {
   return "Unknown";
 };
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, onWishlistChange }) {
   const navigate = useNavigate();
   const { wishlistProductIds, toggleWishlist } = useUserStore();
   const [width, setWidth] = useState(typeof window !== "undefined" ? window.innerWidth : 1024);
@@ -68,10 +68,11 @@ export default function ProductCard({ product }) {
   // ------------------------------
   // LIKE HANDLER
   // ------------------------------
-  const handleLike = (e) => {
+  const handleLike = async (e) => {
     e.stopPropagation();
     if (productId) {
-      toggleWishlist(String(productId));
+      await toggleWishlist(String(productId));
+      if (typeof onWishlistChange === "function") onWishlistChange();
     }
   };
 

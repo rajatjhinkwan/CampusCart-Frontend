@@ -370,7 +370,6 @@ export default function MessagesPage() {
                 return null;
             });
             setRemoteStream(null);
-            window.location.reload();
         });
 
         socket.on("callRejected", () => {
@@ -540,7 +539,6 @@ export default function MessagesPage() {
         if (otherId) {
             socket.emit("endCall", { to: otherId });
         }
-        window.location.reload();
     };
 
     const toggleMute = () => {

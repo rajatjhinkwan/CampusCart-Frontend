@@ -21,7 +21,8 @@ import {
   Save, 
   X,
   List,
-  Heart
+  Heart,
+  MessageSquare
 } from "lucide-react";
 
 const UserProfile = () => {
@@ -326,7 +327,12 @@ const UserProfile = () => {
       <div style={styles.container} className="fade-in">
         {/* SIDEBAR */}
         <div style={styles.sidebar}>
-            <div style={{ marginBottom: "20px", textAlign: "center", padding: "20px 0", borderBottom: "1px solid #f1f5f9" }}>
+            <div
+              style={{ marginBottom: "20px", textAlign: "center", padding: "20px 0", borderBottom: "1px solid #f1f5f9", cursor: "pointer" }}
+              onClick={() => setActiveTab("profile")}
+              role="button"
+              tabIndex={0}
+            >
                 <div style={{ width: "80px", height: "80px", margin: "0 auto 12px", borderRadius: "50%", overflow: "hidden", background: "#e2e8f0" }}>
                     <img src={resolveAvatarUrl(user.avatar) || "https://via.placeholder.com/150"} alt="User" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 </div>
@@ -338,8 +344,8 @@ const UserProfile = () => {
                 <div style={styles.menuItem(activeTab === "profile")} onClick={() => setActiveTab("profile")}>
                     <User size={20} /> My Profile
                 </div>
-                <div style={styles.menuItem(activeTab === "security")} onClick={() => setActiveTab("security")}>
-                    <Shield size={20} /> Security
+                <div style={styles.menuItem(false)} onClick={() => navigate("/user-messages")}>
+                    <MessageSquare size={20} /> Messages
                 </div>
                 <div style={styles.menuItem(false)} onClick={() => navigate("/user-listings")}>
                             <List size={20} /> My Listings
@@ -347,6 +353,9 @@ const UserProfile = () => {
                         <div style={styles.menuItem(false)} onClick={() => navigate("/user-favorites")}>
                             <Heart size={20} /> My Wishlist
                         </div>
+                <div style={styles.menuItem(activeTab === "security")} onClick={() => setActiveTab("security")}>
+                    <Shield size={20} /> Security
+                </div>
                 <div style={{ ...styles.menuItem(false), marginTop: "20px", color: "#ef4444" }} onClick={handleLogout}>
                     <LogOut size={20} /> Logout
                 </div>

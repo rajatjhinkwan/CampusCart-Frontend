@@ -229,12 +229,6 @@ function LatestListings() {
     },
   };
 
-  const fallbackCards = [
-    { image: "https://images.unsplash.com/photo-1599202860130-f600f4948364?auto=format&fit=crop&q=60&w=600", title: "iPhone 15 Pro Max – Excellent Condition", price: "₹1,18,999", oldPrice: "₹1,29,999", location: "Gopeshwar, Chamoli", tags: [{ text: "Electronics", bg: "#E0F2FE", color: "#0369A1" }, { text: "Like New", bg: "#DCFCE7", color: "#15803D" }], user: { name: "Aman Rawat", color: "#2563EB", rating: 4.9 } },
-    { image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c", title: "2 BHK Flat for Rent – Fully Furnished", price: "₹16,500/month", location: "Chamoli Bazar, Chamoli", tags: [{ text: "Real Estate", bg: "#E0F2FE", color: "#0369A1" }, { text: "Excellent", bg: "#DCFCE7", color: "#15803D" }], user: { name: "Manjeet Singh", color: "#6366F1", rating: 4.7 } },
-    { image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8", title: "MacBook Air M2 – 8GB RAM, 512GB SSD", price: "₹1,05,999", oldPrice: "₹1,19,999", location: "Nandprayag, Chamoli", tags: [{ text: "Electronics", bg: "#FEF3C7", color: "#92400E" }, { text: "Warranty", bg: "#E0F2FE", color: "#0369A1" }], user: { name: "Divya Bhatt", color: "#EF4444", rating: 4.6 } },
-    { image: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&q=60&w=600", title: "Sony WH-1000XM5 Noise Cancelling Headphones", price: "₹24,990", oldPrice: "₹29,990", location: "Karnaprayag, Chamoli", tags: [{ text: "Audio", bg: "#E0F2FE", color: "#0369A1" }], user: { name: "Rahul Negi", color: "#F59E0B", rating: 4.8 } },
-  ];
 
   useEffect(() => {
     const mapToCard = (entity, type) => {
@@ -285,20 +279,10 @@ function LatestListings() {
           : (Array.isArray(productsRes.data?.data) ? productsRes.data.data : []);
         const mapped = products.map((p) => mapToCard(p, "product"));
         let sorted = mapped.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        
-        // Ensure at least 4 items for a full row if data is sparse
-        if (sorted.length > 0 && sorted.length < 4) {
-           const placeholders = fallbackCards.slice(0, 4 - sorted.length);
-           sorted = [...sorted, ...placeholders];
-        } else if (sorted.length > 4 && sorted.length < 8) {
-           const placeholders = fallbackCards.slice(0, 8 - sorted.length);
-           sorted = [...sorted, ...placeholders];
-        }
-
-        setItems(sorted.slice(0, 8)); // increased to 8 for 4-column grid
+        setItems(sorted.slice(0, 8));
       } catch (e) {
         console.error(e);
-        setItems(fallbackCards);
+        setItems([]);
       } finally {
         setLoadingProducts(false);
       }
@@ -342,18 +326,10 @@ function LatestListings() {
         const res = await axios.get("/api/rooms", { params: { page: 1, limit: 8 } });
         let list = Array.isArray(res.data?.data) ? res.data.data : [];
         let mapped = list.map(mapRoom).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        
-        // Ensure at least 4 items for a full row if data is sparse
-        if (mapped.length > 0 && mapped.length < 4) {
-           const placeholders = fallbackCards.slice(0, 4 - mapped.length).map(c => ({...c, price: "₹12,000/month"}));
-           mapped = [...mapped, ...placeholders];
-        }
-
         setRooms(mapped.slice(0, 8));
       } catch (e) {
         console.error(e);
-        // Fallback for rooms if API fails
-        setRooms(fallbackCards.map(c => ({...c, price: "₹15,000/month"})));
+        setRooms([]);
       } finally {
         setLoadingRooms(false);
       }
@@ -361,7 +337,7 @@ function LatestListings() {
     runRooms();
   }, []);
 
-  const ListingSection = ({ title, subtitle, link, linkText, data, loading, onNavigate, fallbackLink }) => (
+  const ListingSection = ({ title, subtitle, link, linkText, data, loading, onNavigate, fallbackLink, emptyMessage }) => (
     <div style={{ marginBottom: "60px" }}>
       <div style={styles.header}>
         <div>
@@ -408,7 +384,11 @@ function LatestListings() {
                 </div>
               </div>
           ))
-          : data.map((item, index) => (
+          : data.length === 0 ? (
+            <p style={{ color: "#64748B", fontSize: "15px", gridColumn: "1 / -1", textAlign: "center", padding: "32px 16px" }}>
+              {emptyMessage}
+            </p>
+          ) : data.map((item, index) => (
           <div
             key={index}
             style={styles.card}
@@ -489,6 +469,7 @@ function LatestListings() {
         loading={loadingProducts}
         onNavigate={(item) => navigate(`/product/${item.id}`)}
         fallbackLink="/browse?tab=Products"
+        emptyMessage="No products listed yet. Start selling from the Sell page."
       />
       
       <ListingSection 
@@ -500,6 +481,7 @@ function LatestListings() {
         loading={loadingRooms}
         onNavigate={(item) => navigate(`/rooms/${item.id}`)}
         fallbackLink="/browse?tab=Rooms"
+        emptyMessage="No rooms listed yet. Check back soon or list your space."
       />
     </div>
   );
