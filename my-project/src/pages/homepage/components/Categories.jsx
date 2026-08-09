@@ -23,13 +23,13 @@ function Categories() {
 
   const containerStyle = {
     display: "grid",
-    gridTemplateColumns: isDesktop ? "repeat(5, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(1, 1fr)",
+    gridTemplateColumns: isDesktop ? "repeat(5, 1fr)" : isTablet ? "repeat(3, 1fr)" : "repeat(2, 1fr)",
     justifyContent: "center",
     alignItems: "stretch",
-    gap: "24px",
+    gap: isDesktop ? "24px" : "12px",
     width: "100%",
     maxWidth: "1280px",
-    padding: "0 24px",
+    padding: isDesktop ? "0 24px" : "0 12px",
     boxSizing: "border-box",
   };
 

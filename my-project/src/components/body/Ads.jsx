@@ -1,90 +1,82 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, ArrowRight, ShieldCheck, Repeat } from "lucide-react";
 
-const FLIPKART_BANNERS = [
+const CAMPUS_TRADING_BANNERS = [
   {
     id: 1,
-    badge: "FREEDOM SALE",
-    badgeBg: "#1e3a8a",
+    badge: "STUDENT TRADING",
+    badgeBg: "#1E3A8A",
     badgeText: "#ffffff",
-    title: "ANC earphones",
-    priceText: "From ₹1,299",
-    subtitle: "boAt, cmf & more",
-    bgGradient: "linear-gradient(135deg, #fde4d0 0%, #edf9f3 50%, #d5f5e3 100%)",
-    textColor: "#1e293b",
-    image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80",
-    bankLogo: "SBI card",
-    bankText: "10% Instant Discount*",
-    bankSub: "with SBI Credit Card (also valid on EMI Trxns.)",
-    category: "Electronics",
-    adTag: false
+    title: "Pre-Loved Textbooks",
+    priceText: "Save Up to 70% Off",
+    subtitle: "Engineering, Medical & Exam Prep Books",
+    bgGradient: "linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 50%, #C7D2FE 100%)",
+    textColor: "#1E1B4B",
+    image: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=600&q=80",
+    featureTag: "Verified Campus Sellers",
+    featureSub: "Direct Handover • Zero Commission",
+    category: "Books"
   },
   {
     id: 2,
-    brandLogo: "NOTHING (R)",
-    title: "Phone (4b)",
-    priceText: "From ₹30,999*",
-    subtitle: "Powered by Snapdragon",
-    bgGradient: "linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%)",
-    textColor: "#0f172a",
-    image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80",
-    bankLogo: "SBI card",
-    bankText: "10% Instant Discount*",
-    bankSub: "with SBI Credit Card (also valid on EMI Trxns.)",
-    category: "Mobiles",
-    adTag: true
+    badge: "TECH EXCHANGE",
+    badgeBg: "#0284C7",
+    badgeText: "#ffffff",
+    title: "Used Laptops & Gadgets",
+    priceText: "Student Verified Deals",
+    subtitle: "MacBooks, Tablets & Accessories",
+    bgGradient: "linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 50%, #BAE6FD 100%)",
+    textColor: "#0C4A6E",
+    image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80",
+    featureTag: "Inspect Before You Buy",
+    featureSub: "Safe On-Campus Peer Resale",
+    category: "Electronics"
   },
   {
     id: 3,
-    brandLogo: "vivo",
-    brandSubLogo: "Powered by OriginOS",
-    title: "vivo T5x 5G",
-    priceText: "Sale is live",
-    subtitle: "Segment's biggest battery*",
-    bgGradient: "linear-gradient(135deg, #09090e 0%, #1c102b 60%, #4c0827 100%)",
-    textColor: "#ffffff",
-    subtitleColor: "rgba(255,255,255,0.85)",
-    image: "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=600&q=80",
-    bankLogo: "SBI card",
-    bankText: "10% Instant Discount*",
-    bankSub: "with SBI Credit Card",
-    category: "Mobiles",
-    adTag: false
+    badge: "DORM RESALE",
+    badgeBg: "#EA580C",
+    badgeText: "#ffffff",
+    title: "Dorm Furniture & Decor",
+    priceText: "Budget Friendly Resale",
+    subtitle: "Study Tables, Chairs & Lamps",
+    bgGradient: "linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 50%, #FED7AA 100%)",
+    textColor: "#7C2D12",
+    image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=600&q=80",
+    featureTag: "Campus Moving Sale",
+    featureSub: "Quick Pickup Near Your Hostel",
+    category: "Furniture"
   },
   {
     id: 4,
-    badge: "CAMPUS SPECIAL",
-    badgeBg: "#0284c7",
+    badge: "ECO-FRIENDLY THRIFT",
+    badgeBg: "#059669",
     badgeText: "#ffffff",
-    title: "Student Laptops",
-    priceText: "From ₹19,999",
-    subtitle: "Intel i5/i7 & Apple M-Series",
-    bgGradient: "linear-gradient(135deg, #e0f2fe 0%, #bae6fd 60%, #7dd3fc 100%)",
-    textColor: "#0c4a6e",
-    image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80",
-    bankLogo: "HDFC BANK",
-    bankText: "Flat ₹2,000 Cashback*",
-    bankSub: "on HDFC Bank Credit & Debit Cards",
-    category: "Laptops",
-    adTag: false
+    title: "Campus Thrift & Fashion",
+    priceText: "Up to 80% Less Than Retail",
+    subtitle: "Jackets, Hoodies & Accessories",
+    bgGradient: "linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 50%, #A7F3D0 100%)",
+    textColor: "#064E3B",
+    image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=600&q=80",
+    featureTag: "Sustainable Trading",
+    featureSub: "Reduce Waste • Trade Local",
+    category: "Fashion"
   },
   {
     id: 5,
-    badge: "DORM SALE",
-    badgeBg: "#ea580c",
+    badge: "CAMPUS COMMUTE",
+    badgeBg: "#7C3AED",
     badgeText: "#ffffff",
-    title: "Room Essentials",
-    priceText: "Starting @ ₹299",
-    subtitle: "Study Tables, Lamps & Decor",
-    bgGradient: "linear-gradient(135deg, #fff7ed 0%, #ffedd5 60%, #fed7aa 100%)",
-    textColor: "#7c2d12",
-    image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=600&q=80",
-    bankLogo: "ICICI Bank",
-    bankText: "10% Instant Discount*",
-    bankSub: "on ICICI Net Banking & Cards",
-    category: "Furniture",
-    adTag: false
+    title: "Pre-Owned Bicycles",
+    priceText: "Fast Campus Commute",
+    subtitle: "Gear Cycles & Helmets",
+    bgGradient: "linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 50%, #DDD6FE 100%)",
+    textColor: "#4C1D95",
+    image: "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=600&q=80",
+    featureTag: "Instant Handover",
+    featureSub: "Direct Student to Student Sales",
+    category: "Vehicles"
   }
 ];
 
@@ -104,22 +96,22 @@ const Ads = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Auto-scroll every 1.8 seconds (1800ms) as requested by user (scroll every 1-2 seconds)
+  // Auto-scroll every 2 seconds (2000ms) smoothly
   useEffect(() => {
     if (isPaused) return;
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % FLIPKART_BANNERS.length);
-    }, 1800);
+      setCurrentIndex((prev) => (prev + 1) % CAMPUS_TRADING_BANNERS.length);
+    }, 2000);
 
     return () => clearInterval(interval);
   }, [isPaused]);
 
   const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % FLIPKART_BANNERS.length);
+    setCurrentIndex((prev) => (prev + 1) % CAMPUS_TRADING_BANNERS.length);
   };
 
   const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + FLIPKART_BANNERS.length) % FLIPKART_BANNERS.length);
+    setCurrentIndex((prev) => (prev - 1 + CAMPUS_TRADING_BANNERS.length) % CAMPUS_TRADING_BANNERS.length);
   };
 
   const handleTouchStart = (e) => {
@@ -131,25 +123,23 @@ const Ads = () => {
   };
 
   const handleTouchEnd = () => {
-    if (touchStartX.current - touchEndX.current > 50) {
+    if (touchStartX.current - touchEndX.current > 40) {
       handleNext();
     }
-    if (touchStartX.current - touchEndX.current < -50) {
+    if (touchStartX.current - touchEndX.current < -40) {
       handlePrev();
     }
   };
 
   const isMobile = windowWidth < 640;
   const isTablet = windowWidth >= 640 && windowWidth < 1024;
-
-  // On desktop, we display 3 cards side-by-side in view like the user's uploaded Flipkart image!
   const visibleCardsCount = isMobile ? 1 : isTablet ? 2 : 3;
 
   const getVisibleBanners = () => {
     const list = [];
     for (let i = 0; i < visibleCardsCount; i++) {
-      const idx = (currentIndex + i) % FLIPKART_BANNERS.length;
-      list.push(FLIPKART_BANNERS[idx]);
+      const idx = (currentIndex + i) % CAMPUS_TRADING_BANNERS.length;
+      list.push(CAMPUS_TRADING_BANNERS[idx]);
     }
     return list;
   };
@@ -158,12 +148,12 @@ const Ads = () => {
     <section 
       style={{
         width: "100%",
-        backgroundColor: "#f1f2f6",
-        padding: isMobile ? "12px 8px" : "16px 24px",
+        backgroundColor: "#f8fafc",
+        padding: isMobile ? "12px 10px" : "16px 24px",
         boxSizing: "border-box",
         userSelect: "none"
       }}
-      aria-label="Promotional Flipkart Banner Carousel"
+      aria-label="Campus Second Hand Trading Hero Carousel"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -174,39 +164,40 @@ const Ads = () => {
           position: "relative"
         }}
       >
-        {/* Flipkart Deals Header Banner Strip */}
+        {/* Header Bar */}
         <div 
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            marginBottom: "10px",
+            marginBottom: "12px",
             padding: "0 4px"
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <span 
               style={{
-                backgroundColor: "#2874f0",
-                color: "#fff",
-                fontWeight: "900",
-                fontSize: "13px",
-                padding: "3px 8px",
-                borderRadius: "4px",
+                backgroundColor: "#2563EB",
+                color: "#ffffff",
+                fontWeight: "800",
+                fontSize: "12px",
+                padding: "4px 10px",
+                borderRadius: "6px",
                 letterSpacing: "0.5px",
-                textTransform: "uppercase"
+                textTransform: "uppercase",
+                boxShadow: "0 2px 6px rgba(37, 99, 235, 0.25)"
               }}
             >
-              Flipkart
+              CAMPUSCART
             </span>
-            <span style={{ fontSize: isMobile ? "15px" : "18px", fontWeight: "700", color: "#1e293b" }}>
-              Top Deals & Freedom Sale
+            <span style={{ fontSize: isMobile ? "15px" : "18px", fontWeight: "800", color: "#0F172A" }}>
+              Student Peer-to-Peer Marketplace
             </span>
-            <Sparkles size={16} color="#eab308" />
+            <Sparkles size={16} color="#F59E0B" />
           </div>
 
-          <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "600" }}>
-            Auto-scrolling every 1.8s
+          <div style={{ fontSize: "12px", color: "#64748B", fontWeight: "600", display: isMobile ? "none" : "block" }}>
+            Auto-updating student deals
           </div>
         </div>
 
@@ -215,14 +206,14 @@ const Ads = () => {
           style={{
             position: "relative",
             overflow: "hidden",
-            borderRadius: "12px",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.06)"
+            borderRadius: "16px",
+            boxShadow: "0 4px 16px rgba(0,0,0,0.05)"
           }}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          {/* Card Strip Grid */}
+          {/* Grid Layout of Cards */}
           <div
             style={{
               display: "grid",
@@ -237,9 +228,9 @@ const Ads = () => {
                 onClick={() => navigate(`/browse?category=${encodeURIComponent(item.category)}`)}
                 style={{
                   background: item.bgGradient,
-                  borderRadius: "12px",
-                  padding: "16px 20px",
-                  minHeight: isMobile ? "230px" : "260px",
+                  borderRadius: "16px",
+                  padding: "20px",
+                  minHeight: isMobile ? "240px" : "270px",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
@@ -247,59 +238,37 @@ const Ads = () => {
                   cursor: "pointer",
                   overflow: "hidden",
                   boxSizing: "border-box",
-                  transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                  transition: "transform 0.25s ease, boxShadow 0.25s ease",
                   border: "1px solid rgba(0,0,0,0.06)"
                 }}
               >
-                {/* Top Brand / Badge Header */}
-                <div style={{ position: "relative", zIndex: 2, maxWidth: "60%" }}>
-                  {item.badge ? (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        backgroundColor: item.badgeBg,
-                        color: item.badgeText,
-                        fontSize: "11px",
-                        fontWeight: "800",
-                        padding: "4px 10px",
-                        borderRadius: "20px",
-                        letterSpacing: "0.5px",
-                        marginBottom: "10px",
-                        boxShadow: "0 2px 4px rgba(0,0,0,0.15)"
-                      }}
-                    >
-                      {item.badge}
-                    </span>
-                  ) : item.brandLogo ? (
-                    <div style={{ marginBottom: "10px" }}>
-                      <div 
-                        style={{ 
-                          fontFamily: "monospace", 
-                          fontWeight: "800", 
-                          fontSize: "15px", 
-                          letterSpacing: "2px",
-                          color: item.textColor
-                        }}
-                      >
-                        {item.brandLogo}
-                      </div>
-                      {item.brandSubLogo && (
-                        <div style={{ fontSize: "10px", opacity: 0.8, color: item.textColor }}>
-                          {item.brandSubLogo}
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
+                {/* Top Badge & Headers */}
+                <div style={{ position: "relative", zIndex: 2, maxWidth: "65%" }}>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      backgroundColor: item.badgeBg,
+                      color: item.badgeText,
+                      fontSize: "11px",
+                      fontWeight: "800",
+                      padding: "4px 10px",
+                      borderRadius: "20px",
+                      letterSpacing: "0.5px",
+                      marginBottom: "12px",
+                      boxShadow: "0 2px 6px rgba(0,0,0,0.12)"
+                    }}
+                  >
+                    {item.badge}
+                  </span>
 
-                  {/* Title & Subtitle */}
                   <h3
                     style={{
-                      fontSize: isMobile ? "18px" : "22px",
+                      fontSize: isMobile ? "19px" : "22px",
                       fontWeight: "800",
                       color: item.textColor,
-                      margin: "0 0 4px",
+                      margin: "0 0 6px",
                       lineHeight: 1.2
                     }}
                   >
@@ -308,10 +277,11 @@ const Ads = () => {
 
                   <div
                     style={{
-                      fontSize: isMobile ? "16px" : "19px",
-                      fontWeight: "800",
+                      fontSize: isMobile ? "15px" : "17px",
+                      fontWeight: "700",
                       color: item.textColor,
-                      margin: "0 0 4px"
+                      margin: "0 0 6px",
+                      opacity: 0.9
                     }}
                   >
                     {item.priceText}
@@ -321,22 +291,24 @@ const Ads = () => {
                     style={{
                       fontSize: "13px",
                       fontWeight: "500",
-                      color: item.subtitleColor || (item.textColor === "#ffffff" ? "rgba(255,255,255,0.85)" : "#475569"),
-                      margin: 0
+                      color: item.textColor,
+                      opacity: 0.8,
+                      margin: 0,
+                      lineHeight: 1.3
                     }}
                   >
                     {item.subtitle}
                   </p>
                 </div>
 
-                {/* Right side Product Image with smooth backdrop */}
+                {/* Right Side Image */}
                 <div
                   style={{
                     position: "absolute",
-                    right: "10px",
-                    top: "15px",
-                    bottom: "55px",
-                    width: "42%",
+                    right: "12px",
+                    top: "20px",
+                    bottom: "60px",
+                    width: "40%",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -349,70 +321,43 @@ const Ads = () => {
                     style={{
                       maxHeight: "100%",
                       maxWidth: "100%",
-                      objectFit: "contain",
-                      filter: "drop-shadow(0 8px 12px rgba(0,0,0,0.18))",
+                      objectFit: "cover",
+                      borderRadius: "12px",
+                      boxShadow: "0 8px 18px rgba(0,0,0,0.15)",
                       transition: "transform 0.3s ease"
                     }}
                   />
                 </div>
 
-                {/* Bank Discount Footer Bar - Exact replica from Flipkart image */}
+                {/* Bottom Campus Trading Feature Banner */}
                 <div
                   style={{
                     position: "relative",
                     zIndex: 2,
                     backgroundColor: "#ffffff",
-                    borderRadius: "8px",
-                    padding: "6px 12px",
+                    borderRadius: "10px",
+                    padding: "8px 12px",
                     display: "flex",
                     alignItems: "center",
+                    justifyContent: "space-between",
                     gap: "8px",
-                    boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
-                    marginTop: "12px"
+                    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                    marginTop: "14px"
                   }}
                 >
-                  <div
-                    style={{
-                      backgroundColor: "#0284c7",
-                      color: "#ffffff",
-                      fontWeight: "900",
-                      fontSize: "10px",
-                      padding: "2px 6px",
-                      borderRadius: "4px",
-                      whiteSpace: "nowrap"
-                    }}
-                  >
-                    {item.bankLogo}
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden" }}>
+                    <ShieldCheck size={18} color="#2563EB" />
+                    <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
+                      <span style={{ fontSize: "12px", fontWeight: "700", color: "#0F172A", lineHeight: 1.1 }}>
+                        {item.featureTag}
+                      </span>
+                      <span style={{ fontSize: "10px", color: "#64748B", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
+                        {item.featureSub}
+                      </span>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#0f172a", lineHeight: 1.1 }}>
-                      {item.bankText}
-                    </span>
-                    <span style={{ fontSize: "9px", color: "#64748b", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
-                      {item.bankSub}
-                    </span>
-                  </div>
+                  <ArrowRight size={16} color="#2563EB" />
                 </div>
-
-                {/* AD badge if applicable */}
-                {item.adTag && (
-                  <span
-                    style={{
-                      position: "absolute",
-                      bottom: "12px",
-                      right: "12px",
-                      backgroundColor: "rgba(0,0,0,0.15)",
-                      color: "#ffffff",
-                      fontSize: "9px",
-                      fontWeight: "700",
-                      padding: "2px 5px",
-                      borderRadius: "3px",
-                      zIndex: 3
-                    }}
-                  >
-                    AD
-                  </span>
-                )}
               </div>
             ))}
           </div>
@@ -427,21 +372,21 @@ const Ads = () => {
               left: "8px",
               top: "50%",
               transform: "translateY(-50%)",
-              backgroundColor: "rgba(255,255,255,0.9)",
+              backgroundColor: "rgba(255,255,255,0.92)",
               border: "none",
               borderRadius: "50%",
-              width: "36px",
-              height: "36px",
+              width: "38px",
+              height: "38px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
               zIndex: 10,
               transition: "transform 0.2s ease, backgroundColor 0.2s ease"
             }}
           >
-            <ChevronLeft size={22} color="#1e293b" />
+            <ChevronLeft size={22} color="#0F172A" />
           </button>
 
           {/* Right Arrow Button */}
@@ -454,25 +399,25 @@ const Ads = () => {
               right: "8px",
               top: "50%",
               transform: "translateY(-50%)",
-              backgroundColor: "rgba(255,255,255,0.9)",
+              backgroundColor: "rgba(255,255,255,0.92)",
               border: "none",
               borderRadius: "50%",
-              width: "36px",
-              height: "36px",
+              width: "38px",
+              height: "38px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
               zIndex: 10,
               transition: "transform 0.2s ease, backgroundColor 0.2s ease"
             }}
           >
-            <ChevronRight size={22} color="#1e293b" />
+            <ChevronRight size={22} color="#0F172A" />
           </button>
         </div>
 
-        {/* Flipkart Dots Pagination Bar */}
+        {/* Pagination Dots */}
         <div
           style={{
             display: "flex",
@@ -482,17 +427,17 @@ const Ads = () => {
             marginTop: "12px"
           }}
         >
-          {FLIPKART_BANNERS.map((_, idx) => (
+          {CAMPUS_TRADING_BANNERS.map((_, idx) => (
             <button
               key={idx}
               type="button"
               aria-label={`Go to slide ${idx + 1}`}
               onClick={() => setCurrentIndex(idx)}
               style={{
-                width: currentIndex === idx ? "20px" : "7px",
-                height: "7px",
+                width: currentIndex === idx ? "22px" : "8px",
+                height: "8px",
                 borderRadius: "999px",
-                backgroundColor: currentIndex === idx ? "#2874f0" : "#cbd5e1",
+                backgroundColor: currentIndex === idx ? "#2563EB" : "#CBD5E1",
                 border: "none",
                 cursor: "pointer",
                 padding: 0,
@@ -507,4 +452,3 @@ const Ads = () => {
 };
 
 export default Ads;
-
