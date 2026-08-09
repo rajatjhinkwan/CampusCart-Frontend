@@ -1,9 +1,3 @@
-/*
-import React, { useEffect, useState } from "react";
-import { GoogleMap, useJsApiLoader, Marker } from '@react-google-maps/api';
-*/
-
-// --- LEAFLET / OSM IMPLEMENTATION (BACKUP) ---
 import React, { useEffect } from "react";
 import { MapContainer, TileLayer, Marker as LeafletMarker, Popup, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -29,40 +23,12 @@ const RecenterMap = ({ position }) => {
   return null;
 };
 
-
-// Google Maps libraries placeholder (unused while on Leaflet)
-// const libraries = ['places', 'geometry'];
-
 const Step5Map = ({ position }) => {
-  /*
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
-    libraries
-  });
-  */
-
   // Only render map if we have valid coordinates
   if (!position || !position.lat || !position.lng) return null;
 
   return (
     <div style={styles.mapWrapper}>
-      {/*
-      {isLoaded ? (
-        <GoogleMap
-          mapContainerStyle={styles.mapInstance}
-          center={position}
-          zoom={16}
-        >
-          <Marker position={position} />
-        </GoogleMap>
-      ) : (
-        <div>Loading Map...</div>
-      )}
-      */}
-      
-      {/* --- BACKUP LEAFLET RENDER (ENABLED) --- */}
-      
       <MapContainer
         center={position}
         zoom={13}
@@ -78,7 +44,6 @@ const Step5Map = ({ position }) => {
         </LeafletMarker>
         <RecenterMap position={position} />
       </MapContainer>
-      
     </div>
   );
 };
@@ -92,7 +57,6 @@ const styles = {
     borderRadius: "12px",
     overflow: "hidden",
     border: "1px solid #e2e8f0",
-    // Ensure it doesn't overlap dropdowns/modals
     zIndex: 0,
     position: 'relative'
   },

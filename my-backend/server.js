@@ -293,14 +293,34 @@ app.get('/api/geo/osm/reverse', async (req, res) => {
   }
 });
 
-app.get('/api/geo/photon', async (req, res) => {
+app.get('/api/geo/photon/reverse', async (req, res) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
   try {
-    const upstream = new URL('https://photon.komoot.io/api');
+    const upstream = new URL('https://photon.komoot.io/reverse');
     Object.entries(req.query || {}).forEach(([k, v]) => upstream.searchParams.set(k, String(v)));
-    const resp = await fetch(upstream, { headers: { 'Accept': 'application/json' } });
+    const resp = await fetch(upstream, { headers: { 'Accept': 'application/json' }, signal: controller.signal });
+    clearTimeout(timer);
     const text = await resp.text();
     res.status(resp.status).type(resp.headers.get('content-type') || 'application/json').send(text);
   } catch (e) {
+    clearTimeout(timer);
+    res.status(502).json({ message: 'Upstream error contacting Photon reverse', error: e?.message || String(e) });
+  }
+});
+
+app.get('/api/geo/photon', async (req, res) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const upstream = new URL('https://photon.komoot.io/api');
+    Object.entries(req.query || {}).forEach(([k, v]) => upstream.searchParams.set(k, String(v)));
+    const resp = await fetch(upstream, { headers: { 'Accept': 'application/json' }, signal: controller.signal });
+    clearTimeout(timer);
+    const text = await resp.text();
+    res.status(resp.status).type(resp.headers.get('content-type') || 'application/json').send(text);
+  } catch (e) {
+    clearTimeout(timer);
     res.status(502).json({ message: 'Upstream error contacting Photon', error: e?.message || String(e) });
   }
 });

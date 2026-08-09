@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { useUserStore } from '../../store/userStore';
 import { useNavigate } from 'react-router-dom';
 import showLoginToast from '../../utils/showLoginToast.jsx';
+import './Rides.css';
 
 const Rides = () => {
   const [currentRide, setCurrentRide] = useState(null);
@@ -22,6 +23,7 @@ const Rides = () => {
   const [liveCount, setLiveCount] = useState(0);
   const [selectedRide, setSelectedRide] = useState(null);
   const [showSameInstitution, setShowSameInstitution] = useState(false);
+  const [mobileTab, setMobileTab] = useState('list'); // 'list' | 'map'
 
   const navigate = useNavigate();
 
@@ -32,7 +34,6 @@ const Rides = () => {
       auth: { token }
     });
 
-    // Listen for ride events
     newSocket.on('rideAssigned', (data) => {
       console.log('Ride assigned:', data);
       setAcceptedRide(data);
@@ -64,31 +65,24 @@ const Rides = () => {
     };
   }, [navigate]);
 
-  // Restore active ride state on mount
   useEffect(() => {
     const fetchActiveRides = async () => {
       if (!user?._id) return;
       try {
         const { data } = await axios.get(`/api/rides/user/${user._id}`);
-        // Find the most recent active ride
         const activeRide = data.rides.find(r => 
           ['OPEN', 'ASSIGNED', 'ON_ROUTE'].includes(r.status)
         );
         
         if (activeRide) {
-          console.log('Restored active ride:', activeRide);
-          
-          // If I am the passenger
           if (activeRide.passengerId._id === user._id) {
             setCurrentRide(activeRide);
             setPreviewFrom(activeRide.from);
             setPreviewTo(activeRide.to);
           }
           
-          // If the ride is already assigned (whether I am passenger or driver)
           if (['ASSIGNED', 'ON_ROUTE'].includes(activeRide.status)) {
             setAcceptedRide(activeRide);
-            // If I am the driver, also set preview
             if (activeRide.assignedDriverId?._id === user._id) {
                setPreviewFrom(activeRide.from);
                setPreviewTo(activeRide.to);
@@ -102,8 +96,6 @@ const Rides = () => {
 
     fetchActiveRides();
   }, [user?._id]);
-
-  // Removed personal rides section to simplify UI per design
 
   const handleLocationsChange = (from, to) => {
     setPreviewFrom(from || null);
@@ -129,7 +121,6 @@ const Rides = () => {
       const response = await axios.post('/api/rides', rideData);
       setCurrentRide(response.data.ride);
       toast.success('Ride requested successfully!');
-      console.log('Ride requested:', response.data.ride);
     } catch (error) {
       console.error('Error requesting ride:', error);
       toast.error(error.response?.data?.message || 'Failed to request ride');
@@ -138,151 +129,105 @@ const Rides = () => {
 
   const handleRideAccepted = (ride) => {
     setAcceptedRide(ride);
-    console.log('Ride accepted:', ride);
     if (ride?._id) {
       navigate(`/rides/live/${ride._id}`);
     }
   };
 
   const styles = {
-    container: {
-      minHeight: '100vh',
-      backgroundColor: '#EEF2FF',
-    },
-    topBar: {
-      maxWidth: '1200px',
-      margin: '0 auto',
-      padding: '20px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '12px',
-      position: 'relative'
-    },
-    liveBadge: {
-      position: 'absolute',
-      right: '24px',
-      top: '26px',
-      backgroundColor: '#ECFDF5',
-      color: '#047857',
-      padding: '6px 10px',
-      borderRadius: '9999px',
-      fontSize: '12px',
-      border: '1px solid #A7F3D0'
-    },
-    layout: {
-      maxWidth: '1200px',
-      margin: '0 auto',
-      padding: '0 20px 20px',
-      display: 'grid',
-      gridTemplateColumns: '380px 1fr',
-      gap: '16px'
-    },
-    leftPanel: {},
-    rightPanel: {
-      position: 'relative'
-    },
-    mapControls: {
-      position: 'absolute',
-      right: '12px',
-      top: '12px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '10px',
-      zIndex: 1000
-    },
-    controlButton: {
-      width: '40px',
-      height: '40px',
-      borderRadius: '10px',
-      backgroundColor: '#ffffff',
-      boxShadow: '0 6px 20px rgba(0,0,0,0.08)',
-      border: '1px solid #e5e7eb',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      cursor: 'pointer',
-      fontWeight: '700',
-      color: '#1f2937'
-    },
-    ctaButton: {
-      position: 'fixed',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      bottom: '24px',
-      backgroundColor: '#2563EB',
-      color: '#ffffff',
-      border: 'none',
-      padding: '14px 20px',
-      borderRadius: '28px',
-      boxShadow: '0 10px 20px rgba(37,99,235,0.35)',
-      fontWeight: '700',
-      cursor: 'pointer'
-    },
     modalBackdrop: {
       position: 'fixed',
       inset: 0,
-      backgroundColor: 'rgba(0,0,0,0.35)',
+      backgroundColor: 'rgba(15, 23, 42, 0.5)',
+      backdropFilter: 'blur(4px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      zIndex: 2000
+      zIndex: 2000,
+      padding: '16px'
     },
     modalCard: {
       width: '650px',
-      maxWidth: '95vw',
+      maxWidth: '100%',
       backgroundColor: '#ffffff',
-      borderRadius: '16px',
-      padding: '20px',
-      boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
+      borderRadius: '20px',
+      padding: '24px',
+      boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
     },
     modalHeader: {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: '12px',
+      marginBottom: '16px',
       fontWeight: '700',
-      fontSize: '18px'
+      fontSize: '20px',
+      color: '#0F172A'
     },
     closeBtn: {
-      backgroundColor: '#0F172A',
-      color: '#ffffff',
+      backgroundColor: '#F1F5F9',
+      color: '#475569',
       border: 'none',
-      padding: '8px 12px',
-      borderRadius: '8px',
-      cursor: 'pointer'
+      padding: '8px 14px',
+      borderRadius: '10px',
+      cursor: 'pointer',
+      fontWeight: '600',
+      fontSize: '14px'
     }
   };
 
   return (
     <>
       <Navbar />
-      <div style={styles.container}>
-        <div style={styles.topBar}>
-          <RideRequestForm
-            compact
-            onSearch={(f) => setFilters(f)}
-            onLocationsChange={handleLocationsChange}
-            onRideRequested={handleRideRequested}
-          />
-          <div style={styles.liveBadge}>
+      <div className="rides-page-container">
+        {/* Top Search & Filter Bar */}
+        <div className="rides-top-bar">
+          <div className="rides-top-bar-form">
+            <RideRequestForm
+              compact
+              onSearch={(f) => setFilters(f)}
+              onLocationsChange={handleLocationsChange}
+              onRideRequested={handleRideRequested}
+            />
+          </div>
+          <div className="rides-live-badge">
+            <span className="rides-live-badge-dot"></span>
             Live • {liveCount} active rides
           </div>
         </div>
 
-        <div style={styles.layout}>
-          <div style={styles.leftPanel}>
-            <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px', padding: '0 4px' }}>
+        {/* Mobile View Toggle (List vs Map) */}
+        <div className="mobile-view-toggle">
+          <button
+            className={`mobile-view-btn ${mobileTab === 'list' ? 'active' : ''}`}
+            onClick={() => setMobileTab('list')}
+          >
+            📋 Open Rides ({liveCount})
+          </button>
+          <button
+            className={`mobile-view-btn ${mobileTab === 'map' ? 'active' : ''}`}
+            onClick={() => setMobileTab('map')}
+          >
+            🗺️ Interactive Map
+          </button>
+        </div>
+
+        {/* Main Grid Layout */}
+        <div className="rides-layout">
+          {/* Left Section: Open Rides List */}
+          <div className={`rides-left-panel ${mobileTab === 'map' ? 'hidden-mobile' : ''}`}>
+            <div className="institution-filter-card">
               <input
                 type="checkbox"
                 id="sameInstitution"
                 checked={showSameInstitution}
                 onChange={(e) => setShowSameInstitution(e.target.checked)}
-                style={{ cursor: 'pointer', width: '16px', height: '16px' }}
+                style={{ cursor: 'pointer', width: '18px', height: '18px', accentColor: '#2563EB' }}
               />
-              <label htmlFor="sameInstitution" style={{ fontSize: '14px', fontWeight: '600', color: '#4b5563', cursor: 'pointer' }}>
+              <label htmlFor="sameInstitution" style={{ fontSize: '14px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
                 Show from my institution only {user?.institution ? `(${user.institution})` : ''}
               </label>
             </div>
+
             <OpenRidesList
               onRideAccepted={handleRideAccepted}
               filters={filters}
@@ -293,78 +238,74 @@ const Rides = () => {
                 setSelectedRide(ride);
                 setPreviewFrom({ lat: ride.from.lat, lng: ride.from.lng, address: ride.from.address });
                 setPreviewTo({ lat: ride.to.lat, lng: ride.to.lng, address: ride.to.address });
+                setMobileTab('map');
               }}
             />
-            <div style={{ marginTop: '12px', color: '#6b7280', fontSize: '12px' }}>
-              Scroll to view more rides
-            </div>
           </div>
-          <div style={styles.rightPanel}>
+
+          {/* Right Section: Interactive Live Map */}
+          <div className={`rides-right-panel ${mobileTab === 'list' ? 'hidden-mobile' : ''}`}>
             {selectedRide && (
-              <div style={{
-                position: 'absolute',
-                left: '12px',
-                top: '12px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #e5e7eb',
-                borderRadius: '12px',
-                boxShadow: '0 10px 20px rgba(0,0,0,0.08)',
-                padding: '12px',
-                zIndex: 1000,
-                width: '320px'
-              }}>
+              <div className="floating-ride-card">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <div style={{ fontWeight: '700' }}>{selectedRide.passengerId?.name || 'Passenger'}</div>
+                  <div style={{ fontWeight: '700', fontSize: '16px', color: '#0F172A' }}>
+                    {selectedRide.passengerId?.name || 'Passenger'}
+                  </div>
                   <button
                     onClick={() => setSelectedRide(null)}
-                    style={{ background: '#0F172A', color: '#fff', border: 'none', borderRadius: '8px', padding: '6px 10px', cursor: 'pointer', fontWeight: 600 }}
+                    style={{ background: '#F1F5F9', color: '#475569', border: 'none', borderRadius: '8px', padding: '6px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '12px' }}
                   >
                     Close
                   </button>
                 </div>
-                <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: '8px' }}>
+                <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '10px' }}>
                   ★ 4.8 • {selectedRide.seatsRequested} seats • {selectedRide.distanceKm?.toFixed(1)} km • ~{selectedRide.estimatedDurationMins} min
                 </div>
-                <div style={{ fontSize: '13px', marginBottom: '8px' }}>
-                  From: {selectedRide.from.address}
+                <div style={{ fontSize: '13px', color: '#334155', marginBottom: '6px', lineHeight: '1.4' }}>
+                  <strong>From:</strong> {selectedRide.from.address}
                 </div>
-                <div style={{ fontSize: '13px', marginBottom: '12px' }}>
-                  To: {selectedRide.to.address}
+                <div style={{ fontSize: '13px', color: '#334155', marginBottom: '14px', lineHeight: '1.4' }}>
+                  <strong>To:</strong> {selectedRide.to.address}
                 </div>
                 <button
                   onClick={() => setSelectedRide(null)}
-                  style={{ width: '100%', background: '#2563EB', color: '#fff', border: 'none', borderRadius: '8px', padding: '10px 16px', cursor: 'pointer', fontWeight: 700 }}
+                  style={{ width: '100%', background: '#2563EB', color: '#fff', border: 'none', borderRadius: '10px', padding: '12px', cursor: 'pointer', fontWeight: 700, fontSize: '14px' }}
                 >
-                  View Route
+                  View Full Route
                 </button>
               </div>
             )}
-            {currentRide || previewFrom ? (
-              <LiveMap
-                from={currentRide ? currentRide.from : previewFrom}
-                to={currentRide ? currentRide.to : previewTo}
-                driverLocation={driverLocation}
-                showDriverMarker={!!acceptedRide}
-                onUserLocate={(loc) => {
-                  setPreviewFrom(loc);
-                }}
-              />
-            ) : (
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', height: '450px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #e5e7eb' }}>
-                <p style={{ color: '#6b7280' }}>Search to preview the route</p>
-              </div>
-            )}
 
+            <div className="rides-map-wrapper">
+              {currentRide || previewFrom ? (
+                <LiveMap
+                  from={currentRide ? currentRide.from : previewFrom}
+                  to={currentRide ? currentRide.to : previewTo}
+                  driverLocation={driverLocation}
+                  showDriverMarker={!!acceptedRide}
+                  onUserLocate={(loc) => {
+                    setPreviewFrom(loc);
+                  }}
+                />
+              ) : (
+                <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC', color: '#64748B', gap: '8px' }}>
+                  <div style={{ fontSize: '32px' }}>🗺️</div>
+                  <p style={{ fontWeight: '600', fontSize: '15px' }}>Select a ride or search locations to preview route</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
+        {/* Request Ride CTA Floating Button */}
         <button
-          style={styles.ctaButton}
+          className="request-ride-cta-btn"
           onClick={() => setShowRequestModal(true)}
         >
-          Request a Ride
+          <span>🚗</span> Request a Ride
         </button>
 
+        {/* Modal: Request a Ride Form */}
         {showRequestModal && (
           <div style={styles.modalBackdrop} onClick={() => setShowRequestModal(false)}>
             <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
@@ -383,29 +324,19 @@ const Rides = () => {
           </div>
         )}
 
-        {/* Current Ride Status - Searching */}
+        {/* Current Ride Status Notification - Searching */}
         {!acceptedRide && currentRide && (
-          <div style={{
-            position: 'fixed',
-            bottom: '20px',
-            right: '20px',
-            backgroundColor: '#3b82f6',
-            color: 'white',
-            padding: '16px',
-            borderRadius: '8px',
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-            maxWidth: '300px'
-          }}>
-            <h3 style={{ fontWeight: 'bold', marginBottom: '8px' }}>Requesting Ride...</h3>
-            <p style={{ fontSize: '14px' }}>
-              Your ride request is live.
-            </p>
-            <p style={{ fontSize: '14px', marginTop: '4px' }}>
+          <div className="floating-status-toast" style={{ backgroundColor: '#2563EB', color: 'white', padding: '16px' }}>
+            <h3 style={{ fontWeight: '700', fontSize: '16px', marginBottom: '6px' }}>Requesting Ride...</h3>
+            <p style={{ fontSize: '13px', opacity: 0.9 }}>
               From: {currentRide.from?.address}
             </p>
-            <div style={{ marginTop: '12px', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <div style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid white', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-                <span style={{ fontSize: '13px', fontWeight: '500' }}>Waiting for drivers</span>
+            <p style={{ fontSize: '13px', opacity: 0.9 }}>
+              To: {currentRide.to?.address}
+            </p>
+            <div style={{ marginTop: '12px', display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <div style={{ width: '18px', height: '18px', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid white', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+              <span style={{ fontSize: '13px', fontWeight: '600' }}>Broadcasting to nearby drivers</span>
             </div>
             <style>{`
               @keyframes spin {
@@ -416,27 +347,17 @@ const Rides = () => {
           </div>
         )}
 
-        {/* Current Ride Status */}
+        {/* Current Ride Status Notification - Accepted */}
         {acceptedRide && (
-          <div style={{
-            position: 'fixed',
-            bottom: '20px',
-            right: '20px',
-            backgroundColor: '#10b981',
-            color: 'white',
-            padding: '16px',
-            borderRadius: '8px',
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-            maxWidth: '300px'
-          }}>
-            <h3 style={{ fontWeight: 'bold', marginBottom: '8px' }}>Active Ride</h3>
-            <p style={{ fontSize: '14px' }}>
+          <div className="floating-status-toast" style={{ backgroundColor: '#10B981', color: 'white', padding: '16px' }}>
+            <h3 style={{ fontWeight: '700', fontSize: '16px', marginBottom: '6px' }}>Active Ride</h3>
+            <p style={{ fontSize: '13px', opacity: 0.9 }}>
               Status: {acceptedRide.status || 'Accepted'}
             </p>
-            <p style={{ fontSize: '14px' }}>
+            <p style={{ fontSize: '13px', opacity: 0.9 }}>
               From: {acceptedRide.from?.address}
             </p>
-            <p style={{ fontSize: '14px' }}>
+            <p style={{ fontSize: '13px', opacity: 0.9 }}>
               To: {acceptedRide.to?.address}
             </p>
           </div>

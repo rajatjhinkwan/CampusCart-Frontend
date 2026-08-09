@@ -6,9 +6,6 @@ import { useUserStore } from '../../store/userStore';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import axios from '../../lib/axios';
-// import { useJsApiLoader } from '@react-google-maps/api';
-
-// const libraries = ['places', 'geometry'];
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const DEFAULT_OSRM = `${API_BASE}/api/osrm`;
@@ -27,16 +24,6 @@ const getCoords = (loc) => {
 };
 
 const AcceptRides = () => {
-  /*
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
-    libraries
-  });
-  */
-  // Mock isLoaded
-  const isLoaded = true;
-
   const navigate = useNavigate();
   const { user } = useUserStore();
   const [selectedRide, setSelectedRide] = useState(null);

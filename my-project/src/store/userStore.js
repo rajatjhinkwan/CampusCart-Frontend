@@ -343,34 +343,103 @@ export const useUserStore = create(
                 }
             },
 
-            sendMessage: async (conversationId, content) => {
+            updateConversationSilently: (conversationId, message) => {
+                if (!conversationId || !message) return;
+                const currentConversations = get().conversations || [];
+                const updated = currentConversations.map(c => {
+                    if (String(c._id) === String(conversationId)) {
+                        return {
+                            ...c,
+                            lastMessage: message.text || message.content || (message.attachments?.length ? '📷 Attachment' : 'Message'),
+                            updatedAt: message.createdAt || new Date().toISOString(),
+                        };
+                    }
+                    return c;
+                });
+                set({ conversations: updated });
+            },
+
+            appendSilentMessage: (incomingMsg) => {
+                if (!incomingMsg) return;
+                const { selectedConversation, messages, user } = get();
+                const incomingConvId = String(incomingMsg.conversationId || incomingMsg.conversation || '');
+                
+                if (selectedConversation && String(selectedConversation) === incomingConvId) {
+                    const list = messages?.messages || [];
+                    const myId = String(user?._id || user?.id || '');
+                    const senderId = String(incomingMsg.sender?._id || incomingMsg.sender?.id || incomingMsg.sender || '');
+                    
+                    const exists = list.some(m => String(m._id) === String(incomingMsg._id));
+                    if (!exists) {
+                        const isSelf = myId && senderId === myId;
+                        let newList;
+                        if (isSelf) {
+                            const tempIdx = list.findIndex(m => m.isOptimistic || m.status === 'sending');
+                            if (tempIdx !== -1) {
+                                newList = [...list];
+                                newList[tempIdx] = incomingMsg;
+                            } else {
+                                newList = [...list, incomingMsg];
+                            }
+                        } else {
+                            newList = [...list, incomingMsg];
+                        }
+                        set({ messages: { messages: newList } });
+                    }
+                }
+                
+                get().updateConversationSilently(incomingConvId, incomingMsg);
+            },
+
+            sendMessage: async (conversationId, content, tempId = null) => {
+                const currentUser = get().user;
+                const tempMsgId = tempId || `temp-${Date.now()}`;
+                
+                const optimisticMsg = {
+                    _id: tempMsgId,
+                    conversationId,
+                    text: content,
+                    sender: currentUser?._id || currentUser?.id || currentUser,
+                    createdAt: new Date().toISOString(),
+                    status: 'sending',
+                    isOptimistic: true,
+                };
+
+                const currentMessages = get().messages?.messages || [];
+                set({
+                    messages: {
+                        messages: [...currentMessages, optimisticMsg]
+                    }
+                });
+
                 try {
-                    // Optimistic update could go here, but for now we wait for server
                     const res = await axios.post('/api/messages', {
                         conversationId,
                         text: content
                     });
+                    const realMsg = res.data;
+                    
+                    const updatedList = get().messages?.messages || [];
+                    const resolvedList = updatedList.map(msg => 
+                        (msg._id === tempMsgId || msg.tempId === tempMsgId) ? realMsg : msg
+                    );
 
-                    // The socket usually listens for 'newMessage' to update the UI, 
-                    // but we can also manually append if we want instant feedback without socket lag
-                    // However, MessagesPage logic relies on fetching or socket events.
-                    // We'll just return success.
-                    // Optionally refresh messages if you want to be sure (or rely on socket)
-                    const currentMessages = get().messages;
-                    if (currentMessages && currentMessages.messages) {
-                        // safety check to make sure we are adding to the right conversation context if needed
-                        // For simplicity, we assume the socket will handle the update or component re-fetch.
-                        // But appending here makes it snappy:
-                        set({
-                            messages: {
-                                messages: [...currentMessages.messages, res.data]
-                            }
-                        });
-                    }
+                    set({
+                        messages: {
+                            messages: resolvedList
+                        }
+                    });
 
-                    return { success: true };
+                    get().updateConversationSilently(conversationId, realMsg);
+
+                    return { success: true, message: realMsg };
                 } catch (error) {
                     console.error("Send message error:", error);
+                    const updatedList = get().messages?.messages || [];
+                    const failedList = updatedList.map(msg => 
+                        (msg._id === tempMsgId) ? { ...msg, status: 'error' } : msg
+                    );
+                    set({ messages: { messages: failedList } });
                     const msg = error.response?.data?.message || "Failed to send message";
                     toast.error(msg);
                     return { success: false, error: msg };
@@ -399,21 +468,46 @@ export const useUserStore = create(
             },
             
             sendMessageWithAttachments: async (conversationId, content, attachments = []) => {
+                const currentUser = get().user;
+                const tempMsgId = `temp-${Date.now()}`;
+                const optimisticMsg = {
+                    _id: tempMsgId,
+                    conversationId,
+                    text: content,
+                    attachments,
+                    sender: currentUser?._id || currentUser?.id || currentUser,
+                    createdAt: new Date().toISOString(),
+                    status: 'sending',
+                    isOptimistic: true,
+                };
+
+                const currentMessages = get().messages?.messages || [];
+                set({
+                    messages: {
+                        messages: [...currentMessages, optimisticMsg]
+                    }
+                });
+
                 try {
                     const res = await axios.post('/api/messages', {
                         conversationId,
                         text: content,
                         attachments
                     });
-                    const currentMessages = get().messages;
-                    if (currentMessages && currentMessages.messages) {
-                        set({
-                            messages: {
-                                messages: [...currentMessages.messages, res.data]
-                            }
-                        });
-                    }
-                    return { success: true };
+                    const realMsg = res.data;
+                    const updatedList = get().messages?.messages || [];
+                    const resolvedList = updatedList.map(msg => 
+                        (msg._id === tempMsgId) ? realMsg : msg
+                    );
+
+                    set({
+                        messages: {
+                            messages: resolvedList
+                        }
+                    });
+
+                    get().updateConversationSilently(conversationId, realMsg);
+                    return { success: true, message: realMsg };
                 } catch (error) {
                     console.error("Send message with attachments error:", error);
                     const msg = error.response?.data?.message || "Failed to send message";

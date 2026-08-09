@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-// import { useJsApiLoader } from '@react-google-maps/api';
 import axios from "../../../lib/axios";
 import { getApiBaseUrl } from "../../../lib/apiConfig";
 import { formatCategory } from "../../../utils/formatDisplay";
@@ -58,8 +57,6 @@ const SpotlightCard = ({ children, style, ...props }) => {
   );
 };
 
-// const libraries = ['places', 'geometry'];
-
 function NearYou() {
   const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
@@ -83,19 +80,9 @@ function NearYou() {
     return d;
   };
 
-  const deg2rad = (deg) => {
+const deg2rad = (deg) => {
     return deg * (Math.PI / 180);
   };
-
-  /*
-  const { isLoaded } = useJsApiLoader({
-      id: 'google-map-script',
-      googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
-      libraries
-  });
-  */
-  // Mock isLoaded to true since we don't need Google Maps anymore
-  const isLoaded = true;
 
   const formatTimeAgo = (iso) => {
     if (!iso) return "";

@@ -79,7 +79,7 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             vendor: ['react', 'react-dom', 'react-router-dom', 'axios', 'zustand'],
-            maps: ['leaflet', 'react-leaflet', '@googlemaps/js-api-loader'],
+            maps: ['leaflet', 'react-leaflet'],
           },
         },
       },

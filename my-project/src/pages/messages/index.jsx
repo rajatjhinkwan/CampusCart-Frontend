@@ -8,7 +8,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import axios from "../../lib/axios";
 import { PRODUCTION_API_URL } from "../../lib/apiConfig";
 import { resolveMediaUrl } from "../../utils/formatDisplay";
-import { Send, ArrowLeft, MoreVertical, Image as ImageIcon, Tag, Check, CheckCheck, X, Search, Edit2, Trash2, Phone, Video as VideoIcon, Mic, MicOff, VideoOff } from "lucide-react";
+import { Send, ArrowLeft, MoreVertical, Image as ImageIcon, Tag, Check, CheckCheck, X, Search, Edit2, Trash2, Phone, Video as VideoIcon, Mic, MicOff, VideoOff, Maximize2, Minimize2, PhoneCall, PhoneOff, RefreshCw } from "lucide-react";
 import SimplePeer from "simple-peer";
 import toast from "react-hot-toast";
 import { styles } from "./styles";
@@ -29,6 +29,8 @@ export default function MessagesPage() {
         sendMessage,
         uploadMessageAttachments,
         sendMessageWithAttachments,
+        appendSilentMessage,
+        updateConversationSilently,
         isAuthenticated,
         user,
         accessToken,
@@ -77,6 +79,59 @@ export default function MessagesPage() {
     const [remoteStream, setRemoteStream] = useState(null);
     const [isLocalSpeaking, setIsLocalSpeaking] = useState(false);
     const [isRemoteSpeaking, setIsRemoteSpeaking] = useState(false);
+
+    // Fullscreen & Call Duration state
+    const [isFullScreen, setIsFullScreen] = useState(false);
+    const [callTimer, setCallTimer] = useState(0);
+    const callModalRef = useRef(null);
+
+    const toggleFullScreen = () => {
+        if (!document.fullscreenElement) {
+            if (callModalRef.current?.requestFullscreen) {
+                callModalRef.current.requestFullscreen().catch(err => console.log("Fullscreen error:", err));
+            } else if (callModalRef.current?.webkitRequestFullscreen) {
+                callModalRef.current.webkitRequestFullscreen();
+            }
+            setIsFullScreen(true);
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen().catch(err => console.log("Fullscreen exit error:", err));
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            }
+            setIsFullScreen(false);
+        }
+    };
+
+    useEffect(() => {
+        const handleFsChange = () => {
+            setIsFullScreen(!!document.fullscreenElement);
+        };
+        document.addEventListener('fullscreenchange', handleFsChange);
+        document.addEventListener('webkitfullscreenchange', handleFsChange);
+        return () => {
+            document.removeEventListener('fullscreenchange', handleFsChange);
+            document.removeEventListener('webkitfullscreenchange', handleFsChange);
+        };
+    }, []);
+
+    useEffect(() => {
+        let interval;
+        if (callAccepted && !callEnded) {
+            interval = setInterval(() => {
+                setCallTimer(prev => prev + 1);
+            }, 1000);
+        } else {
+            setCallTimer(0);
+        }
+        return () => clearInterval(interval);
+    }, [callAccepted, callEnded]);
+
+    const formatCallTimer = (totalSeconds) => {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    };
 
     useEffect(() => {
         if (!stream && !remoteStream) return;
@@ -289,25 +344,23 @@ export default function MessagesPage() {
                 console.log('Connected to chat socket');
             });
 
-            newSocket.on('newMessage', () => {
+            newSocket.on('newMessage', (incomingMsg) => {
                 const store = useUserStore.getState();
-                store.fetchConversations?.();
-                if (store.selectedConversation) {
-                    store.fetchMessages?.(store.selectedConversation);
+                if (incomingMsg) {
+                    store.appendSilentMessage?.(incomingMsg);
+                } else {
+                    store.fetchConversations?.();
                 }
             });
 
             newSocket.on('messagesRead', () => {
-                const store = useUserStore.getState();
-                if (store.selectedConversation) {
-                    store.fetchMessages?.(store.selectedConversation);
-                }
+                // Silently refresh read status
             });
 
-            newSocket.on('messageUpdated', () => {
+            newSocket.on('messageUpdated', (updatedMsg) => {
                 const store = useUserStore.getState();
-                if (store.selectedConversation) {
-                    store.fetchMessages?.(store.selectedConversation);
+                if (updatedMsg) {
+                    store.appendSilentMessage?.(updatedMsg);
                 }
             });
 
@@ -695,32 +748,31 @@ export default function MessagesPage() {
             textToSend = `I would like to make an offer of ${baseCurrency} ${v.toLocaleString()}`;
         }
 
-        startDeterminateProgress();
+        const currentAttachments = [...attachments];
+
+        // Instantly clear inputs for instant, smooth chat feedback
+        setNewMessage("");
+        setOfferAmount("");
+        setIsOfferMode(false);
+        setAttachments([]);
+        setAttachmentPreviews([]);
+
         let result;
-        if (attachments.length > 0) {
-            const uploadRes = await uploadMessageAttachments(attachments, (pct) => setAttachmentUploadPct(pct));
+        if (currentAttachments.length > 0) {
+            const uploadRes = await uploadMessageAttachments(currentAttachments, (pct) => setAttachmentUploadPct(pct));
             if (uploadRes.success) {
                 result = await sendMessageWithAttachments(selectedConversation, textToSend, uploadRes.urls);
             } else {
-                clearProgressTimer();
-                setProgressVisible(false);
+                setAttachmentUploadPct(0);
                 toast.error(uploadRes.error);
                 return;
             }
+            setAttachmentUploadPct(0);
         } else {
             result = await sendMessage(selectedConversation, textToSend);
         }
-        if (result.success) {
-            completeProgress();
-            setNewMessage("");
-            setOfferAmount("");
-            setIsOfferMode(false);
-            setAttachments([]);
-            setAttachmentPreviews([]);
-            setAttachmentUploadPct(0);
-        } else {
-            clearProgressTimer();
-            setProgressVisible(false);
+
+        if (!result.success) {
             toast.error(result.error);
         }
     };
@@ -1322,153 +1374,375 @@ export default function MessagesPage() {
                 </div>
             )}
 
-            {/* Call Modal */}
+            {/* Enhanced Responsive Glassmorphic Call Modal with Fullscreen Support */}
             {callModalOpen && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    backgroundColor: 'rgba(0,0,0,0.8)',
-                    zIndex: 100,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                }}>
-                    <div style={{
-                        backgroundColor: '#1f2937',
-                        padding: '2rem',
-                        borderRadius: '1rem',
+                <div
+                    ref={callModalRef}
+                    onDoubleClick={toggleFullScreen}
+                    style={{
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        width: '100vw',
+                        height: '100vh',
+                        backgroundColor: '#090d16',
+                        backgroundImage: 'radial-gradient(circle at 50% 30%, #1e293b 0%, #0f172a 50%, #030712 100%)',
+                        zIndex: 99999,
                         display: 'flex',
                         flexDirection: 'column',
+                        justifyContent: 'space-between',
                         alignItems: 'center',
-                        gap: '1.5rem',
-                        maxWidth: '90%',
-                        width: '400px',
+                        padding: isFullScreen || isMobile ? '1rem' : '1.5rem',
+                        boxSizing: 'border-box',
+                        overflow: 'hidden',
                         color: 'white'
+                    }}
+                >
+                    {/* Top Status & Fullscreen Header */}
+                    <div style={{
+                        width: '100%',
+                        maxWidth: '1200px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        zIndex: 30,
+                        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+                        backdropFilter: 'blur(16px)',
+                        padding: '0.75rem 1.25rem',
+                        borderRadius: '1rem',
+                        border: '1px solid rgba(255, 255, 255, 0.1)'
                     }}>
-                        {/* Video Area */}
-                        <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', backgroundColor: '#000', borderRadius: '0.5rem', overflow: 'hidden' }}>
-                            {callAccepted && !callEnded && (
-                                <>
-                                    <video playsInline ref={userVideo} autoPlay style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                    {/* Remote Speaking Animation */}
-                                    {isRemoteSpeaking && (
-                                        <div style={{
-                                            position: 'absolute',
-                                            top: '50%',
-                                            left: '50%',
-                                            transform: 'translate(-50%, -50%)',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            alignItems: 'center',
-                                            gap: '1rem',
-                                            zIndex: 10
-                                        }}>
-                                            <div style={{
-                                                width: '100px',
-                                                height: '100px',
-                                                borderRadius: '50%',
-                                                border: '4px solid #3b82f6',
-                                                animation: 'pulse 1s infinite',
-                                                boxShadow: '0 0 0 0 rgba(59, 130, 246, 0.7)'
-                                            }} />
-                                            <span style={{
-                                                backgroundColor: 'rgba(0,0,0,0.6)',
-                                                padding: '0.5rem 1rem',
-                                                borderRadius: '1rem',
-                                                color: 'white',
-                                                fontWeight: '600'
-                                            }}>
-                                                {name || activeOther?.name || 'User'} Speaking...
-                                            </span>
-                                        </div>
-                                    )}
-                                </>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                            <div style={{
+                                width: '2.5rem',
+                                height: '2.5rem',
+                                borderRadius: '50%',
+                                background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontWeight: '700',
+                                fontSize: '1rem',
+                                border: '2px solid rgba(255,255,255,0.2)'
+                            }}>
+                                {name ? name[0] : (activeOther?.name?.[0] || 'U')}
+                            </div>
+                            <div>
+                                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '600', color: '#f8fafc' }}>
+                                    {name || activeOther?.name || 'CampusCart User'}
+                                </h3>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.125rem' }}>
+                                    <span style={{
+                                        fontSize: '0.75rem',
+                                        padding: '0.125rem 0.5rem',
+                                        borderRadius: '9999px',
+                                        backgroundColor: callAccepted ? 'rgba(34, 197, 94, 0.2)' : 'rgba(234, 179, 8, 0.2)',
+                                        color: callAccepted ? '#4ade80' : '#fde047',
+                                        fontWeight: '600'
+                                    }}>
+                                        {callAccepted ? (callEnded ? 'Call Ended' : formatCallTimer(callTimer)) : (receivingCall ? 'Incoming Call...' : 'Calling...')}
+                                    </span>
+                                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                        {isVideoCall ? '• HD Video' : '• Voice Call'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Speaking Status Badge */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            {(isRemoteSpeaking || isLocalSpeaking) && (
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.375rem',
+                                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                                    color: '#60a5fa',
+                                    border: '1px solid rgba(59, 130, 246, 0.4)',
+                                    padding: '0.375rem 0.75rem',
+                                    borderRadius: '9999px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: '600'
+                                }}>
+                                    <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#60a5fa', animation: 'pulse 1s infinite' }} />
+                                    <span>{isRemoteSpeaking ? `${name || activeOther?.name || 'User'} Speaking` : 'You are Speaking'}</span>
+                                </div>
                             )}
 
-                            {/* My Video (Picture in Picture) */}
-                            {stream && (
-                                <div style={{
-                                    position: 'absolute',
-                                    bottom: '10px',
-                                    right: '10px',
-                                    zIndex: 20
-                                }}>
+                            {/* Fullscreen Button */}
+                            <button
+                                onClick={toggleFullScreen}
+                                style={{
+                                    padding: '0.625rem',
+                                    borderRadius: '0.75rem',
+                                    backgroundColor: isFullScreen ? 'rgba(59, 130, 246, 0.3)' : 'rgba(255, 255, 255, 0.1)',
+                                    color: 'white',
+                                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    transition: 'all 0.2s'
+                                }}
+                                title={isFullScreen ? "Exit Full Screen Mode" : "Enter Full Screen Mode"}
+                            >
+                                {isFullScreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Center Viewport Container */}
+                    <div style={{
+                        position: 'relative',
+                        flex: 1,
+                        width: '100%',
+                        maxWidth: '1200px',
+                        margin: '1rem 0',
+                        borderRadius: isFullScreen ? '0' : '1.5rem',
+                        overflow: 'hidden',
+                        backgroundColor: '#020617',
+                        border: isFullScreen ? 'none' : '1px solid rgba(255, 255, 255, 0.1)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)'
+                    }}>
+                        {/* Video Feed */}
+                        {isVideoCall ? (
+                            <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                {callAccepted && !callEnded ? (
                                     <video
                                         playsInline
-                                        muted
-                                        ref={myVideo}
+                                        ref={userVideo}
                                         autoPlay
-                                        style={{
-                                            width: '100px',
-                                            borderRadius: '0.5rem',
-                                            border: isLocalSpeaking ? '4px solid #22c55e' : '2px solid white',
-                                            display: isVideoCall ? 'block' : 'none',
-                                            transition: 'border 0.2s ease',
-                                            boxShadow: isLocalSpeaking ? '0 0 10px #22c55e' : 'none'
-                                        }}
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />
-                                    {/* Local Speaking Indicator */}
-                                    {isLocalSpeaking && (
+                                ) : (
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
                                         <div style={{
-                                            position: 'absolute',
-                                            bottom: isVideoCall ? '-25px' : '0',
-                                            right: '0',
-                                            backgroundColor: '#22c55e',
-                                            color: 'white',
-                                            padding: '0.25rem 0.5rem',
-                                            borderRadius: '0.5rem',
-                                            fontSize: '0.75rem',
-                                            whiteSpace: 'nowrap',
+                                            position: 'relative',
+                                            width: '7rem',
+                                            height: '7rem',
+                                            borderRadius: '50%',
+                                            background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
                                             display: 'flex',
                                             alignItems: 'center',
-                                            gap: '0.25rem'
+                                            justifyContent: 'center',
+                                            fontSize: '3rem',
+                                            fontWeight: '700',
+                                            boxShadow: '0 0 40px rgba(59, 130, 246, 0.5)'
                                         }}>
-                                            <span>You</span>
-                                            <div style={{ width: '8px', height: '8px', backgroundColor: 'white', borderRadius: '50%', animation: 'pulse 1s infinite' }} />
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            {!callAccepted && (
-                                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem' }}>
-                                    <div style={{ width: '5rem', height: '5rem', borderRadius: '50%', overflow: 'hidden', border: '4px solid #3b82f6' }}>
-                                        {/* Avatar placeholder */}
-                                        <div style={{ width: '100%', height: '100%', backgroundColor: '#374151', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem' }}>
                                             {name ? name[0] : (activeOther?.name?.[0] || 'U')}
+                                            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: '50%', border: '4px solid rgba(255,255,255,0.3)', animation: 'pulse 1.5s infinite' }} />
+                                        </div>
+                                        <p style={{ fontSize: '1.125rem', fontWeight: '500', color: '#cbd5e1' }}>
+                                            {receivingCall ? `${name} is calling you...` : `Connecting to ${activeOther?.name || 'User'}...`}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* PIP Self Video Floating Window */}
+                                {stream && (
+                                    <div style={{
+                                        position: 'absolute',
+                                        bottom: isMobile ? '16px' : '24px',
+                                        right: isMobile ? '16px' : '24px',
+                                        width: isMobile ? '110px' : '180px',
+                                        aspectRatio: '4/3',
+                                        borderRadius: '1rem',
+                                        overflow: 'hidden',
+                                        border: isLocalSpeaking ? '3px solid #22c55e' : '2px solid rgba(255,255,255,0.4)',
+                                        boxShadow: '0 10px 25px rgba(0,0,0,0.6)',
+                                        zIndex: 40,
+                                        backgroundColor: '#1e293b',
+                                        transition: 'all 0.3s ease'
+                                    }}>
+                                        <video
+                                            playsInline
+                                            muted
+                                            ref={myVideo}
+                                            autoPlay
+                                            style={{
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'cover',
+                                                display: isCameraOff ? 'none' : 'block'
+                                            }}
+                                        />
+                                        {isCameraOff && (
+                                            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0f172a', color: '#94a3b8' }}>
+                                                <VideoOff size={24} />
+                                            </div>
+                                        )}
+                                        <div style={{ position: 'absolute', bottom: '6px', left: '6px', backgroundColor: 'rgba(0,0,0,0.6)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: '600' }}>
+                                            You
                                         </div>
                                     </div>
-                                    <p>{receivingCall ? `${name} is calling...` : `Calling ${activeOther?.name || 'User'}...`}</p>
+                                )}
+                            </div>
+                        ) : (
+                            /* Voice Call Screen */
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+                                <div style={{ position: 'relative' }}>
+                                    <div style={{
+                                        position: 'absolute',
+                                        top: '-20px',
+                                        left: '-20px',
+                                        right: '-20px',
+                                        bottom: '-20px',
+                                        borderRadius: '50%',
+                                        background: 'radial-gradient(circle, rgba(59, 130, 246, 0.4) 0%, transparent 70%)',
+                                        animation: (isRemoteSpeaking || !callAccepted) ? 'pulse 1.5s infinite' : 'none'
+                                    }} />
+                                    <div style={{
+                                        width: '8rem',
+                                        height: '8rem',
+                                        borderRadius: '50%',
+                                        background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: '3.5rem',
+                                        fontWeight: '700',
+                                        border: '4px solid rgba(255, 255, 255, 0.2)',
+                                        boxShadow: '0 0 50px rgba(59, 130, 246, 0.6)'
+                                    }}>
+                                        {name ? name[0] : (activeOther?.name?.[0] || 'U')}
+                                    </div>
                                 </div>
-                            )}
-                        </div>
-
-                        {/* Controls */}
-                        <div style={{ display: 'flex', gap: '1rem' }}>
-                            <button onClick={toggleMute} style={{ padding: '1rem', borderRadius: '50%', backgroundColor: isMuted ? '#ef4444' : '#374151', color: 'white', border: 'none', cursor: 'pointer' }}>
-                                {isMuted ? <MicOff /> : <Mic />}
-                            </button>
-                            {isVideoCall && (
-                                <button onClick={toggleCamera} style={{ padding: '1rem', borderRadius: '50%', backgroundColor: isCameraOff ? '#ef4444' : '#374151', color: 'white', border: 'none', cursor: 'pointer' }}>
-                                    {isCameraOff ? <VideoOff /> : <VideoIcon />}
-                                </button>
-                            )}
-                            <button onClick={leaveCall} style={{ padding: '1rem', borderRadius: '50%', backgroundColor: '#ef4444', color: 'white', border: 'none', cursor: 'pointer' }}>
-                                <Phone style={{ transform: 'rotate(135deg)' }} />
-                            </button>
-                        </div>
-
-                        {receivingCall && !callAccepted && (
-                            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-                                <button onClick={answerCall} style={{ backgroundColor: '#22c55e', color: 'white', padding: '0.75rem 2rem', borderRadius: '2rem', border: 'none', fontWeight: '600', cursor: 'pointer' }}>
-                                    Answer
-                                </button>
+                                <div style={{ textAlign: 'center' }}>
+                                    <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.5rem', fontWeight: '600', color: '#f8fafc' }}>
+                                        {name || activeOther?.name || 'CampusCart User'}
+                                    </h2>
+                                    <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.95rem' }}>
+                                        {callAccepted ? (isMuted ? 'Muted' : 'Voice Connected') : (receivingCall ? 'Incoming Voice Call...' : 'Ringing...')}
+                                    </p>
+                                </div>
                             </div>
                         )}
+                    </div>
+
+                    {/* Bottom Controls Bar */}
+                    <div style={{
+                        zIndex: 30,
+                        backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                        backdropFilter: 'blur(20px)',
+                        padding: isMobile ? '0.75rem 1.25rem' : '1rem 2rem',
+                        borderRadius: '9999px',
+                        border: '1px solid rgba(255, 255, 255, 0.15)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: isMobile ? '1rem' : '1.5rem',
+                        boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)'
+                    }}>
+                        {/* Mic Button */}
+                        <button
+                            onClick={toggleMute}
+                            style={{
+                                padding: isMobile ? '0.875rem' : '1rem',
+                                borderRadius: '50%',
+                                backgroundColor: isMuted ? '#ef4444' : 'rgba(255, 255, 255, 0.12)',
+                                color: 'white',
+                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                transition: 'all 0.2s'
+                            }}
+                            title={isMuted ? "Unmute Microphone" : "Mute Microphone"}
+                        >
+                            {isMuted ? <MicOff size={22} /> : <Mic size={22} />}
+                        </button>
+
+                        {/* Camera Toggle Button */}
+                        {isVideoCall && (
+                            <button
+                                onClick={toggleCamera}
+                                style={{
+                                    padding: isMobile ? '0.875rem' : '1rem',
+                                    borderRadius: '50%',
+                                    backgroundColor: isCameraOff ? '#ef4444' : 'rgba(255, 255, 255, 0.12)',
+                                    color: 'white',
+                                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    transition: 'all 0.2s'
+                                }}
+                                title={isCameraOff ? "Turn Camera On" : "Turn Camera Off"}
+                            >
+                                {isCameraOff ? <VideoOff size={22} /> : <VideoIcon size={22} />}
+                            </button>
+                        )}
+
+                        {/* Fullscreen Button in Dock */}
+                        <button
+                            onClick={toggleFullScreen}
+                            style={{
+                                padding: isMobile ? '0.875rem' : '1rem',
+                                borderRadius: '50%',
+                                backgroundColor: isFullScreen ? '#2563eb' : 'rgba(255, 255, 255, 0.12)',
+                                color: 'white',
+                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                transition: 'all 0.2s'
+                            }}
+                            title={isFullScreen ? "Exit Fullscreen" : "Fullscreen Mode"}
+                        >
+                            {isFullScreen ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
+                        </button>
+
+                        {/* Answer Button (for incoming call) */}
+                        {receivingCall && !callAccepted && (
+                            <button
+                                onClick={answerCall}
+                                style={{
+                                    backgroundColor: '#22c55e',
+                                    color: 'white',
+                                    padding: '0.875rem 1.75rem',
+                                    borderRadius: '9999px',
+                                    border: 'none',
+                                    fontWeight: '700',
+                                    fontSize: '1rem',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                    boxShadow: '0 0 20px rgba(34, 197, 94, 0.5)'
+                                }}
+                            >
+                                <PhoneCall size={20} />
+                                <span>Answer</span>
+                            </button>
+                        )}
+
+                        {/* End Call Button */}
+                        <button
+                            onClick={leaveCall}
+                            style={{
+                                padding: isMobile ? '0.875rem' : '1rem',
+                                borderRadius: '50%',
+                                backgroundColor: '#ef4444',
+                                color: 'white',
+                                border: 'none',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxShadow: '0 0 20px rgba(239, 68, 68, 0.5)',
+                                transition: 'all 0.2s'
+                            }}
+                            title="End Call"
+                        >
+                            <PhoneOff size={22} />
+                        </button>
                     </div>
                 </div>
             )}

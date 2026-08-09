@@ -3,9 +3,6 @@ import axios from '../../lib/axios';
 import toast from 'react-hot-toast';
 import io from 'socket.io-client'; // Ensure socket.io client is imported
 import { useUserStore } from '../../store/userStore';
-// import { useJsApiLoader } from '@react-google-maps/api';
-
-// const libraries = ['places', 'geometry'];
 
 const formatTimeAgo = (dateString) => {
   if (!dateString) return '';
@@ -45,16 +42,6 @@ const OpenRidesList = ({ onRideAccepted, filters = {}, sameInstitutionFilter, cu
   const [registered, setRegistered] = useState(false);
   const { user } = useUserStore();
   const [userLocation, setUserLocation] = useState(null);
-
-  /*
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
-    libraries
-  });
-  */
-  // Mock isLoaded
-  const isLoaded = true;
 
   const isDriverApproved = !!(
     user?.role === 'driver' ||

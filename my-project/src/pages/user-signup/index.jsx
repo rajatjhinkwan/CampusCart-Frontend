@@ -3,11 +3,8 @@ import { User, Lock, Rocket, Eye, EyeOff, Mail, MapPin, UserPlus, X } from "luci
 import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from '@react-oauth/google';
 import toast from "react-hot-toast";
-// import { useJsApiLoader } from '@react-google-maps/api';
 
 import { useUserStore } from "../../store/userStore";
-
-// const libraries = ['places', 'geometry'];
 
 export default function Signup() {
     const navigate = useNavigate();
@@ -24,14 +21,6 @@ export default function Signup() {
     const [showConfirm, setShowConfirm] = useState(false);
     const [error, setError] = useState("");
     const loading = useUserStore((s) => s.loading);
-    
-    /*
-    const { isLoaded } = useJsApiLoader({
-        id: 'google-map-script',
-        googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
-        libraries
-    });
-    */
 
     // OTP State
     const [showOtpModal, setShowOtpModal] = useState(false);
