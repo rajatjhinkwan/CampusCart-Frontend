@@ -22,6 +22,10 @@ jobs:
       with:
         node-version: ${{ matrix.node-version }}
         cache: 'npm'
+        cache-dependency-path: |
+          package-lock.json
+          my-project/package-lock.json
+          my-backend/package-lock.json
 
     - name: Install Dependencies
       run: npm run install:all

@@ -1,0 +1,8 @@
+{
+  "buildCommand": "cd my-project && npm install --legacy-peer-deps && npm run build",
+  "outputDirectory": "my-project/dist",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
