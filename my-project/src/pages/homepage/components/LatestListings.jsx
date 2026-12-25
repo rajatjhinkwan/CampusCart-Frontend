@@ -1,490 +1,151 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import useSWR from "swr";
+import { Link } from "react-router-dom";
+import { ArrowRight, PackageOpen, ImageOff, MapPin, Star } from "lucide-react";
 import axios from "../../../lib/axios";
 import Skeleton from "../../../components/Skeleton";
 
-function LatestListings() {
-  const navigate = useNavigate();
-  const [width, setWidth] = useState(typeof window !== "undefined" ? window.innerWidth : 1024);
-  const isDesktop = width >= 1024;
-  const isTablet = width >= 640 && width < 1024;
+async function loadFeed(url) {
+  const { data } = await axios.get(url, { timeout: 12000 });
+  const rows = data.products ?? data.data ?? data.rooms;
+  if (!Array.isArray(rows)) throw new Error("Invalid feed");
+  return rows
+    .slice()
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 8);
+}
 
-  useEffect(() => {
-    const onResize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  const styles = {
-    wrapper: {
-      display: "flex",
-      flexDirection: "column",
-      backgroundColor: "#fff", // Changed to white to alternate with NearYou (#F8FAFF)
-      padding: "40px 0",
-    },
-    header: {
-      width: "100%",
-      maxWidth: "1280px",
-      margin: "0 auto",
-      padding: "0 24px 24px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    grid: {
-      display: "grid",
-      gridTemplateColumns: isDesktop ? "repeat(4, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(1, 1fr)",
-      gap: "24px",
-      width: "100%",
-      maxWidth: "1280px",
-      margin: "0 auto",
-      padding: "0 24px",
-      boxSizing: "border-box",
-    },
-    card: {
-      backgroundColor: "#fff",
-      borderRadius: "16px",
-      boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
-      border: "1px solid #f1f5f9",
-      overflow: "hidden",
-      transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-      cursor: "pointer",
-      display: "flex",
-      flexDirection: "column",
-    },
-    imageBox: {
-      position: "relative",
-      width: "100%",
-      paddingTop: "75%", // 4:3 Aspect Ratio
-      overflow: "hidden",
-      backgroundColor: "#f1f5f9",
-    },
-    image: {
-      position: "absolute",
-      top: 0,
-      left: 0,
-      width: "100%",
-      height: "100%",
-      objectFit: "cover",
-      transition: "transform 0.5s ease",
-    },
-    content: {
-      padding: "16px",
-      display: "flex",
-      flexDirection: "column",
-      flex: 1,
-    },
-    priceRow: {
-      display: "flex",
-      alignItems: "baseline",
-      gap: "8px",
-      marginBottom: "8px",
-    },
-    price: {
-      fontSize: "20px",
-      fontWeight: "700",
-      color: "#0F172A",
-    },
-    oldPrice: {
-      textDecoration: "line-through",
-      color: "#94A3B8",
-      fontSize: "14px",
-    },
-    title: {
-      fontSize: "16px",
-      fontWeight: "600",
-      color: "#334155",
-      marginBottom: "8px",
-      display: "-webkit-box",
-      WebkitLineClamp: 2,
-      WebkitBoxOrient: "vertical",
-      overflow: "hidden",
-      height: "44px", // Fixed height for 2 lines
-    },
-    location: {
-      fontSize: "13px",
-      color: "#64748B",
-      marginBottom: "12px",
-      display: "flex",
-      alignItems: "center",
-      gap: "4px",
-    },
-    tags: {
-      display: "flex",
-      flexWrap: "wrap",
-      gap: "6px",
-      marginTop: "auto",
-      marginBottom: "16px",
-    },
-    tag: (bg, color) => ({
-      backgroundColor: bg,
-      color: color,
-      fontSize: "11px",
-      fontWeight: "600",
-      padding: "4px 8px",
-      borderRadius: "6px",
-    }),
-    footer: {
-      marginTop: "auto",
-      paddingTop: "12px",
-      borderTop: "1px solid #F1F5F9",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    user: {
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-    },
-    avatar: (color) => ({
-      width: "24px",
-      height: "24px",
-      borderRadius: "50%",
-      backgroundColor: color,
-      color: "white",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: "10px",
-      fontWeight: "bold",
-    }),
-    userName: {
-      fontSize: "13px",
-      color: "#475569",
-      fontWeight: "500",
-    },
-    rating: {
-      display: "flex",
-      alignItems: "center",
-      gap: "4px",
-      fontSize: "13px",
-      fontWeight: "600",
-      color: "#F59E0B",
-    },
-    sectionTitle: {
-      fontSize: "28px",
-      fontWeight: "800",
-      color: "#1E293B",
-      margin: 0,
-      letterSpacing: "-0.02em",
-    },
-    sectionSubtitle: {
-      color: "#64748B",
-      marginTop: "8px",
-      fontSize: "16px",
-    },
-    viewAllBtn: {
-      background: "transparent",
-      border: "1px solid #E2E8F0",
-      color: "#1E293B",
-      padding: "10px 20px",
-      borderRadius: "10px",
-      textDecoration: "none",
-      fontWeight: "600",
-      fontSize: "14px",
-      transition: "all 0.2s",
+function locationLabel(value) {
+  if (typeof value === "string" && value.startsWith("{")) {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return "";
     }
-  };
+  }
+  return typeof value === "string" ? value : value?.city || value?.area || "";
+}
 
-  const normalizeLocation = (loc) => {
-    if (!loc) return "Location not set";
-    if (typeof loc === "string") {
-      const s = loc.trim();
-      if (s.startsWith("{") && s.endsWith("}")) {
-        try {
-          const parsed = JSON.parse(s);
-          const { address, area, city, state, pincode } = parsed || {};
-          const str = [address, area, city, state, pincode].filter(Boolean).join(", ");
-          return str || "Location not set";
-        } catch {
-          return s;
-        }
-      }
-      return s;
-    }
-    if (typeof loc === "object") {
-      const { address, area, city, state, pincode } = loc;
-      const str = [address, area, city, state, pincode].filter(Boolean).join(", ");
-      return str || "Location not set";
-    }
-    return "Location not set";
-  };
-
-  const [items, setItems] = useState([]);
-  const [rooms, setRooms] = useState([]);
-  const [loadingProducts, setLoadingProducts] = useState(true);
-  const [loadingRooms, setLoadingRooms] = useState(true);
-
-  const skeletonStyles = {
-    card: {
-      ...styles.card,
-      pointerEvents: "none",
-    },
-    content: {
-      padding: "16px",
-      display: "flex",
-      flexDirection: "column",
-      gap: "12px",
-    },
-  };
-
-
-  useEffect(() => {
-    const mapToCard = (entity, type) => {
-      const image =
-        entity.image ||
-        (Array.isArray(entity.images) && entity.images[0]?.url) ||
-        "https://via.placeholder.com/300";
-      const price =
-        typeof entity.price === "number"
-          ? `₹${entity.price.toLocaleString('en-IN')}`
-          : entity.price || (entity.rent ? `₹${Number(entity.rent).toLocaleString('en-IN')}/month` : "");
-      const location = normalizeLocation(entity.location);
-      const title =
-        entity.title ||
-        (type === "job" ? `${entity.companyName || "Company"} – ${entity.jobType || ""}` : "Untitled");
-      const user = entity.user || entity.seller || entity.provider || entity.postedBy || {};
-      const userName = user?.name || "Seller";
-      const userColor = user?.color || "#3b82f6";
-      const rawRating = user?.rating ?? entity.rating;
-      const rating =
-        typeof rawRating === "object"
-          ? (rawRating.average ?? "New")
-          : (rawRating ?? "New");
-
-      return {
-        id: entity._id,
-        image,
-        title,
-        price,
-        oldPrice: entity.oldPrice,
-        location,
-        tags: Array.isArray(entity.tags)
-          ? entity.tags.map((t) =>
-              typeof t === "string" ? { text: t, bg: "#F1F5F9", color: "#475569" } : t
-            )
-          : [],
-        user: { name: userName, color: userColor, rating },
-        createdAt: entity.createdAt || new Date().toISOString(),
-      };
-    };
-
-    const run = async () => {
-      setLoadingProducts(true);
-      try {
-        const productsRes = await axios.get("/api/products", { params: { limit: 8, sort: "createdAt_desc" } });
-        const products = Array.isArray(productsRes.data?.products)
-          ? productsRes.data.products
-          : (Array.isArray(productsRes.data?.data) ? productsRes.data.data : []);
-        const mapped = products.map((p) => mapToCard(p, "product"));
-        let sorted = mapped.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        setItems(sorted.slice(0, 8));
-      } catch (e) {
-        console.error(e);
-        setItems([]);
-      } finally {
-        setLoadingProducts(false);
-      }
-    };
-    run();
-  }, []);
-
-  useEffect(() => {
-    const mapRoom = (entity) => {
-      const image =
-        entity.image ||
-        (Array.isArray(entity.images) && entity.images[0]?.url) ||
-        "https://via.placeholder.com/300";
-      const price = entity.rent ? `₹${Number(entity.rent).toLocaleString('en-IN')}/month` : "";
-      const location = normalizeLocation(entity.location);
-      const title = entity.title || "Room";
-      const user = entity.seller || {};
-      const ratingRaw = user?.rating ?? entity.rating;
-      const rating =
-        typeof ratingRaw === "object"
-          ? (ratingRaw?.average ?? "New")
-          : (ratingRaw ?? "New");
-      return {
-        id: entity._id,
-        image,
-        title,
-        price,
-        location,
-        tags: Array.isArray(entity.tags)
-          ? entity.tags.map((t) =>
-              typeof t === "string" ? { text: t, bg: "#F1F5F9", color: "#475569" } : t
-            )
-          : [],
-        user: { name: user?.name || "Seller", color: user?.color || "#3b82f6", rating },
-        createdAt: entity.createdAt || new Date().toISOString(),
-      };
-    };
-    const runRooms = async () => {
-      setLoadingRooms(true);
-      try {
-        const res = await axios.get("/api/rooms", { params: { page: 1, limit: 8 } });
-        let list = Array.isArray(res.data?.data) ? res.data.data : [];
-        let mapped = list.map(mapRoom).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        setRooms(mapped.slice(0, 8));
-      } catch (e) {
-        console.error(e);
-        setRooms([]);
-      } finally {
-        setLoadingRooms(false);
-      }
-    };
-    runRooms();
-  }, []);
-
-  const ListingSection = ({ title, subtitle, link, linkText, data, loading, onNavigate, fallbackLink, emptyMessage }) => (
-    <div style={{ marginBottom: "60px" }}>
-      <div style={styles.header}>
-        <div>
-          <h2 style={styles.sectionTitle}>{title}</h2>
-          <p style={styles.sectionSubtitle}>{subtitle}</p>
-        </div>
-        <a 
-          href={link} 
-          style={styles.viewAllBtn}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = "#F1F5F9";
-            e.currentTarget.style.borderColor = "#CBD5E1";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.borderColor = "#E2E8F0";
-          }}
-        >
-          {linkText}
-        </a>
-      </div>
-      <div style={styles.grid}>
-        {loading 
-          ? Array(4).fill(0).map((_, i) => (
-              <div key={i} style={styles.card}>
-                <Skeleton width="100%" height="200px" />
-                <div style={styles.content}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <Skeleton width="40%" height="24px" />
-                    <Skeleton width="30%" height="16px" />
-                  </div>
-                  <Skeleton width="90%" height="20px" style={{marginBottom: 8}} />
-                  <Skeleton width="60%" height="20px" style={{marginBottom: 16}} />
-                  <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
-                     <Skeleton width="30%" height="20px" />
-                     <Skeleton width="30%" height="20px" />
-                  </div>
-                  <div style={{ ...styles.footer, marginTop: "12px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <Skeleton width="24px" height="24px" borderRadius="50%" />
-                      <Skeleton width="80px" height="14px" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-          ))
-          : data.length === 0 ? (
-            <p style={{ color: "#64748B", fontSize: "15px", gridColumn: "1 / -1", textAlign: "center", padding: "32px 16px" }}>
-              {emptyMessage}
-            </p>
-          ) : data.map((item, index) => (
-          <div
-            key={index}
-            style={styles.card}
-            onClick={() => {
-              if (item.id && typeof onNavigate === 'function') {
-                onNavigate(item);
-              } else if (!item.id && fallbackLink) {
-                navigate(fallbackLink);
-              }
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = "translateY(-8px)";
-              e.currentTarget.style.boxShadow = "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)";
-              e.currentTarget.querySelector('img').style.transform = "scale(1.05)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = "translateY(0)";
-              e.currentTarget.style.boxShadow = "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)";
-              e.currentTarget.querySelector('img').style.transform = "scale(1)";
-            }}
-          >
-            <div style={styles.imageBox}>
-              <img src={item.image} alt={item.title} style={styles.image} />
-            </div>
-
-            <div style={styles.content}>
-              <div style={styles.priceRow}>
-                <span style={styles.price}>{item.price}</span>
-                {item.oldPrice && <span style={styles.oldPrice}>{item.oldPrice}</span>}
-              </div>
-              
-              <h3 style={styles.title}>{item.title}</h3>
-              
-              <div style={styles.location}>
-                <i className="fa-solid fa-location-dot" style={{ color: "#94A3B8" }}></i>
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {item.location}
-                </span>
-              </div>
-
-              <div style={styles.tags}>
-                {item.tags.slice(0, 2).map((tag, i) => (
-                  <span key={i} style={styles.tag(tag.bg, tag.color)}>
-                    {tag.text}
-                  </span>
-                ))}
-              </div>
-              
-              <div style={styles.footer}>
-                <div style={styles.user}>
-                  <div style={styles.avatar(item.user.color)}>
-                    {item.user.name.charAt(0)}
-                  </div>
-                  <span style={styles.userName}>
-                    {item.user.name.split(' ')[0]}
-                  </span>
-                </div>
-                <div style={styles.rating}>
-                  <i className="fa-solid fa-star"></i>
-                  {item.user.rating}
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-
+function Listing({ item, rooms }) {
+  const photo = item.image || item.images?.[0];
+  const src = typeof photo === "string" ? photo : photo?.url;
+  const amount = rooms ? item.rent : item.price;
+  const seller = item.user || item.seller || item.postedBy;
+  const rating = seller?.rating ?? item.rating;
+  const place = locationLabel(item.location);
   return (
-    <div style={styles.wrapper}>
-      <ListingSection 
-        title="Fresh Recommendations" 
-        subtitle="Based on your search history"
-        link="/browse?sort=newest" 
-        linkText="View all listings" 
-        data={items}
-        loading={loadingProducts}
-        onNavigate={(item) => navigate(`/product/${item.id}`)}
-        fallbackLink="/browse?tab=Products"
-        emptyMessage="No products listed yet. Start selling from the Sell page."
-      />
-      
-      <ListingSection 
-        title="Rooms & Flats" 
-        subtitle="Verified spaces near you"
-        link="/rooms" 
-        linkText="Browse all spaces" 
-        data={rooms}
-        loading={loadingRooms}
-        onNavigate={(item) => navigate(`/rooms/${item.id}`)}
-        fallbackLink="/browse?tab=Rooms"
-        emptyMessage="No rooms listed yet. Check back soon or list your space."
-      />
-    </div>
+    <Link
+      className="market-card"
+      to={`/${rooms ? "rooms" : "product"}/${item._id}`}
+    >
+      <div>
+        <ImageOff aria-hidden="true" />
+        {src && (
+          <img
+            src={src}
+            loading="lazy"
+            decoding="async"
+            alt=""
+            onError={(e) => {
+              e.currentTarget.hidden = true;
+            }}
+          />
+        )}
+      </div>
+      <strong>
+        {amount != null &&
+          `₹${Number(amount).toLocaleString("en-IN")}${rooms ? "/month" : ""}`}
+      </strong>
+      <h3>{item.title}</h3>
+      {place && (
+        <span>
+          <MapPin size={15} />
+          {place}
+        </span>
+      )}
+      <span>
+        {seller?.name || "Seller"} <Star size={14} />
+        {typeof rating === "object"
+          ? (rating?.average ?? "New")
+          : (rating ?? "New")}
+      </span>
+    </Link>
   );
 }
 
-export default LatestListings;
+function Feed({ feed, rooms = false }) {
+  if (!feed.data?.length) return null;
+  return (
+    <section className="market-section">
+      <div className="market-heading">
+        <h2>{rooms ? "Rooms & flats" : "Latest products"}</h2>
+        <Link to={`/browse?tab=${rooms ? "Rooms" : "Products"}`}>
+          View all <ArrowRight size={18} />
+        </Link>
+      </div>
+      <div className="market-list">
+        {feed.data.map((item) => (
+          <Listing key={item._id} item={item} rooms={rooms} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function LatestListings() {
+  const products = useSWR(
+    "/api/products?limit=8&sort=createdAt_desc",
+    loadFeed,
+    { shouldRetryOnError: false },
+  );
+  const rooms = useSWR("/api/rooms?page=1&limit=8", loadFeed, {
+    shouldRetryOnError: false,
+  });
+  const failed = [products, rooms].filter((feed) => feed.error && !feed.data);
+  const pending = products.isLoading || rooms.isLoading;
+  return (
+    <>
+      <Feed feed={products} />
+      <Feed feed={rooms} rooms />
+      {pending && (
+        <div
+          className="market-section"
+          role="status"
+          aria-label="Loading listings"
+        >
+          <Skeleton width="100%" height="112px" />
+        </div>
+      )}
+      {!pending &&
+        (failed.length > 0 ||
+          (!products.data?.length && !rooms.data?.length)) && (
+          <section className="market-callout">
+            <PackageOpen size={32} />
+            {failed.length ? (
+              <>
+                <div role="status">
+                  <h2>Some listings are unavailable</h2>
+                  <p>Try again to refresh the marketplace.</p>
+                </div>
+                <button onClick={() => failed.forEach((feed) => feed.mutate())}>
+                  Retry
+                </button>
+              </>
+            ) : (
+              <>
+                <div>
+                  <h2>Looking for something specific?</h2>
+                  <p>
+                    No products or rooms listed yet. Post a request so others
+                    can reach you.
+                  </p>
+                </div>
+                <Link to="/requests/create">
+                  Post a request <ArrowRight size={17} />
+                </Link>
+              </>
+            )}
+          </section>
+        )}
+    </>
+  );
+}

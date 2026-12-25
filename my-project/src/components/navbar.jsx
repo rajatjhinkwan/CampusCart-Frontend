@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import Profile from "./smallComponents/Profile.jsx";
 import { 
   Home, 
@@ -28,19 +28,13 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const [notifCount, setNotifCount] = useState(0);
   
-  const isMobile = width < 768;
+  const isMobile = width < 1220;
   const profileRef = useRef(null);
 
   const user = useUserStore((state) => state.user);
   const isLoggedIn = useUserStore((state) => state.isAuthenticated);
   const conversations = useUserStore((state) => state.conversations || []);
-  const fetchConversations = useUserStore((state) => state.fetchConversations);
 
-  useEffect(() => {
-    if (isLoggedIn) {
-      fetchConversations();
-    }
-  }, [isLoggedIn, fetchConversations]);
 
   const unreadCount = Array.isArray(conversations) ? conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0) : 0;
 
@@ -108,7 +102,7 @@ const Navbar = () => {
     },
     navContainer: {
       width: "100%",
-      maxWidth: "1400px",
+      maxWidth: "1200px",
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
@@ -262,7 +256,7 @@ const Navbar = () => {
       <nav style={styles.navbar}>
         <div style={styles.navContainer}>
           {/* Logo */}
-          <div style={styles.logoSection} onClick={() => navigate("/")}>
+          <Link className="brand" style={styles.logoSection} to="/">
             <div style={{
               width: 36, 
               height: 36, 
@@ -276,58 +270,24 @@ const Navbar = () => {
               <Box size={22} strokeWidth={2.5} />
             </div>
             <h2 style={styles.logoText}>Society Connect</h2>
-          </div>
-
-          {/* Center Navigation (Desktop) */}
+          </Link>
           <div style={styles.navCenter}>
-            <div
-              style={{ ...styles.navLink, ...(isActive("/") ? styles.activeLink : {}) }}
-              onClick={() => navigate("/")}
-            >
-              Home
-            </div>
-            <div
-              style={{ ...styles.navLink, ...(isBrowseActive("Products") ? styles.activeLink : {}) }}
-              onClick={() => navigate("/browse?tab=Products")}
-            >
-              Products
-            </div>
-            <div
-              style={{ ...styles.navLink, ...(isBrowseActive("Rooms") ? styles.activeLink : {}) }}
-              onClick={() => navigate("/browse?tab=Rooms")}
-            >
-              Rooms
-            </div>
-            <div
-              style={{ ...styles.navLink, ...(isBrowseActive("Services") ? styles.activeLink : {}) }}
-              onClick={() => navigate("/browse?tab=Services")}
-            >
-              Services
-            </div>
-            <div
-              style={{ ...styles.navLink, ...(isBrowseActive("Jobs") ? styles.activeLink : {}) }}
-              onClick={() => navigate("/browse?tab=Jobs")}
-            >
-              Jobs
-            </div>
-            <div
-              style={{ ...styles.navLink, ...(isActive("/requests") ? styles.activeLink : {}) }}
-              onClick={() => navigate("/requests")}
-            >
-              Requests
-            </div>
+            {['Home', 'Products', 'Rooms', 'Services', 'Jobs', 'Requests'].map(label => {
+              const route = label === 'Home' ? '/' : label === 'Requests' ? '/requests' : `/browse?tab=${label}`;
+              const active = isActive(route) || isBrowseActive(label);
+              return <Link key={label} className="nav-item" to={route} aria-current={active ? 'page' : undefined} style={{...styles.navLink, ...(active && styles.activeLink)}}>{label}</Link>;
+            })}
           </div>
 
           {/* Right Actions */}
-          <div style={styles.rightSection}>
-            {/* Ride Share Button (Icon only on mobile, Text on Desktop) */}
-            <div 
+          <div className="actions" style={styles.rightSection}>
+            <button aria-label="Ride Share" type="button"
               style={{ 
                 ...styles.iconButton, 
                 width: "auto", 
                 padding: "0 12px", 
                 gap: "8px",
-                backgroundColor: "#eff6ff",
+                border: 'none', backgroundColor: "#eff6ff",
                 color: "#2563eb",
                 fontWeight: 600,
                 fontSize: "13px"
@@ -342,10 +302,10 @@ const Navbar = () => {
             >
               <MapPin size={18} />
               {!isMobile && "Ride Share"}
-            </div>
+            </button>
 
             {/* Sell Button - Visible to all but gated */}
-            <button 
+            <button aria-label="Sell"
               style={styles.sellButton}
               onMouseEnter={(e) => e.currentTarget.style.transform = "scale(1.02)"}
               onMouseLeave={(e) => e.currentTarget.style.transform = "scale(1)"}
@@ -436,12 +396,7 @@ const Navbar = () => {
                 </div>
               </>
             ) : (
-              <div
-                style={styles.loginButton}
-                onClick={() => navigate("/user-login")}
-              >
-                Login
-              </div>
+              <Link style={styles.loginButton} to="/user-login">Login</Link>
             )}
           </div>
         </div>

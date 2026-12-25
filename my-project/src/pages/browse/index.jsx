@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useLocation } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
+import { SearchX } from 'lucide-react';
 import axios from '../../lib/axios';
 import { getApiBaseUrl } from '../../lib/apiConfig';
 
@@ -10,12 +11,19 @@ import SearchFilterList from './components/SearchFilterList';
 const Index = () => {
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const tab = location.pathname === '/rooms' ? 'Rooms' : searchParams.get('tab');
+  const activeTab = ['Rooms','Services','Jobs','Transport'].includes(tab) ? tab : 'Products';
+  const query = activeTab === 'Products' ? searchParams.get('q')?.trim().slice(0,80) || '' : '';
+  return <Browse key={`${activeTab}:${query}`} activeTab={activeTab} query={query} />;
+};
+
+function Browse({activeTab, query}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [filters, setFilters] = useState({});
-  const [activeTab, setActiveTab] = useState("Products"); // Current active tab
-  const [searchText, setSearchText] = useState("");
+  const [filters, setFilters] = useState(query ? {q: query} : {});
+  const [searchText, setSearchText] = useState(query);
+  const [resetKey, setResetKey] = useState(0);
   const [searchLocation, setSearchLocation] = useState("");
   const [locating, setLocating] = useState(false);
   const [width, setWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
@@ -23,24 +31,20 @@ const Index = () => {
   const isTablet = width >= 640 && width < 1024;
   const isDesktop = width >= 1024;
 
-  // Reset filters when changing tabs to avoid cross-tab params
-  useEffect(() => {
-    setFilters({});
-    setSearchText("");
-    setSearchLocation("");
-    setItems([]);
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (location.pathname === '/rooms') {
-      setActiveTab('Rooms');
+  const [, setSearchParams] = useSearchParams();
+  function clearFilters() {
+    if (query) {
+      setSearchParams(params => {
+        params.delete('q');
+        return params;
+      }, { replace: true });
       return;
     }
-    const tab = searchParams.get('tab');
-    if (tab && ["Products", "Rooms", "Services", "Jobs", "Transport"].includes(tab)) {
-      setActiveTab(tab);
-    }
-  }, [searchParams, location.pathname]);
+    setSearchText('');
+    setSearchLocation('');
+    setFilters({});
+    setResetKey(key => key + 1);
+  }
 
   useEffect(() => {
     const onResize = () => setWidth(window.innerWidth);
@@ -119,9 +123,9 @@ const Index = () => {
     listWrapper: { flexGrow: 1, minWidth: 0, paddingTop: isMobile ? '8px' : '20px' },
     hero: {
       width: '100%',
-      background: 'linear-gradient(135deg, #2563EB 0%, #0EA5E9 60%, #14B8A6 100%)',
+      background: '#e5efff',
       padding: isMobile ? '36px 12px 24px' : '60px 20px 40px',
-      color: '#fff',
+      color: '#101d36',
       display: 'flex',
       justifyContent: 'center',
     },
@@ -160,7 +164,7 @@ const Index = () => {
     },
     searchInput: {
       border: 'none',
-      outline: 'none',
+      minWidth: 0,
       padding: isMobile ? '10px 12px' : '12px 16px',
       borderRadius: isMobile ? '16px' : '999px',
       fontSize: isMobile ? '14px' : '15px',
@@ -184,9 +188,9 @@ const Index = () => {
       justifyContent: 'center',
     },
     chip: {
-      background: 'rgba(255,255,255,0.18)',
-      color: '#ffffff',
-      border: '1px solid rgba(255,255,255,0.35)',
+      background: '#fff',
+      color: '#224fa9',
+      border: '1px solid #cfdef6',
       borderRadius: '999px',
       padding: isMobile ? '6px 10px' : '8px 14px',
       fontSize: isMobile ? '12px' : '13px',
@@ -285,10 +289,11 @@ const Index = () => {
         <div style={styles.heroInner}>
           <div style={styles.heroTitle}>{heroText.title}</div>
           <div style={styles.heroSub}>{heroText.sub}</div>
-          <div style={styles.searchRow}>
+          <form role="search" style={styles.searchRow} onSubmit={event => { event.preventDefault(); onSearch(); }}>
             <input
               style={styles.searchInput}
               placeholder={activeTab === "Rooms" ? "Search location…" : (activeTab === "Transport" ? "From City..." : "Search keyword…")}
+              aria-label={activeTab === 'Transport' ? 'From city' : 'Search keyword'}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
             />
@@ -297,7 +302,7 @@ const Index = () => {
                 <input
                   style={{ ...styles.searchInput, flex: 1 }}
                   placeholder={activeTab === "Transport" ? "To City..." : "Location"}
-                  value={searchLocation}
+                  aria-label={activeTab === 'Transport' ? 'To city' : 'Location'} value={searchLocation}
                   onChange={(e) => setSearchLocation(e.target.value)}
                 />
                 <button type="button" style={styles.locationBtn} onClick={findMyLocation} disabled={locating}>
@@ -308,7 +313,7 @@ const Index = () => {
               <input
                 style={styles.searchInput}
                 placeholder={activeTab === "Transport" ? "To City..." : "Location"}
-                value={searchLocation}
+                aria-label={activeTab === 'Transport' ? 'To city' : 'Location'} value={searchLocation}
                 onChange={(e) => setSearchLocation(e.target.value)}
               />
             )}
@@ -317,8 +322,8 @@ const Index = () => {
                 {locating ? "Finding..." : "Find location"}
               </button>
             )}
-            <button type="button" style={styles.searchButton} onClick={onSearch}>Search</button>
-          </div>
+            <button type="submit" style={styles.searchButton}>Search</button>
+          </form>
           <div style={styles.chipRow}>
             {popularChips.map((c) => (
               <button key={c} style={styles.chip} onClick={() => applyChip(c)}>
@@ -334,18 +339,28 @@ const Index = () => {
 
           {/* Left Sidebar: Filters */}
           <div style={styles.sidebarWrapper}>
-            <SearchFilter filters={filters} setFilters={setFilters} type={activeTab} />
+            {isMobile ? <details><summary style={{cursor:'pointer',fontWeight:600}}>Filter listings</summary><SearchFilter key={resetKey} filters={filters} setFilters={setFilters} type={activeTab} /></details> : <SearchFilter key={resetKey} filters={filters} setFilters={setFilters} type={activeTab} />}
           </div>
 
           {/* Right List */}
           <div style={styles.listWrapper}>
-            <SearchFilterList
+            {!loading && (error || !items.length) ? (
+              <section className="browse-empty" role="status">
+                <SearchX size={38} />
+                <h2>{error ? 'Listings unavailable' : `No ${activeTab.toLowerCase()} found${filters.q || filters.search ? ` for “${filters.q || filters.search}”` : ''}`}</h2>
+                <p>{error ? 'We couldn’t load these listings. Please try again.' : 'Try another location or ask the community for what you need.'}</p>
+                {error ? <button onClick={() => setFilters({...filters})}>Try again</button> : <>
+                  {Object.keys(filters).length > 0 && <button onClick={clearFilters}>Clear filters</button>}
+                  <Link to="/requests/create">Post a request</Link>
+                </>}
+              </section>
+            ) : <SearchFilterList
               products={items}
               loading={loading}
               error={error}
               type={activeTab}
               query={filters.q || filters.search || filters.fromCity || ""}
-            />
+            />}
           </div>
         </div>
       </div>

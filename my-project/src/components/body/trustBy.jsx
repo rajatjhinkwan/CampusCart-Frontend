@@ -134,7 +134,7 @@ const SellingSection = () => {
           </button>
           <button 
             style={styles.secondaryButton}
-            onClick={() => window.location.href = '/for-users/how-to-sell'}
+            onClick={() => window.location.href = '/how-to-sell'}
             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.2)"}
             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.1)"}
           >
