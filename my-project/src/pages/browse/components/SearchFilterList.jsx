@@ -41,15 +41,15 @@ const SearchFilterList = ({ products, loading, error, type = "Products", query }
   const styles = {
     gridContainer: {
       display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+      gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
       gap: "24px",
-      padding: "20px 40px",
+      padding: "12px 0",
       width: "100%",
       boxSizing: "border-box",
       backgroundColor: "#f8fafc",
     },
     listContainer: {
-      padding: "20px 40px",
+      padding: "12px 0",
       width: "100%",
       boxSizing: "border-box",
       backgroundColor: "#f8fafc",

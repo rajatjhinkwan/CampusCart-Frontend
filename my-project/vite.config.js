@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname);
   const contact = env.VITE_NOMINATIM_CONTACT || "contact@example.com";
   const appName = "my-project";
+  const backend = env.VITE_API_PROXY_TARGET || (mode === 'preview' ? 'https://campuscart-backend-34qc.onrender.com' : 'http://127.0.0.1:5000');
 
   return {
     plugins: [
@@ -26,9 +27,6 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       host: true,
-      hmr: {
-        host: "localhost",
-      },
       proxy: {
         "/osm": {
           target: "https://nominatim.openstreetmap.org",
@@ -50,15 +48,15 @@ export default defineConfig(({ mode }) => {
           rewrite: (p) => p.replace(/^\/osrm/, ""),
         },
         "/api": {
-          target: env.VITE_API_PROXY_TARGET || "http://127.0.0.1:5000",
+          target: backend,
           changeOrigin: true,
-          secure: false,
+          secure: true,
         },
         "/socket.io": {
-          target: env.VITE_API_PROXY_TARGET || "http://127.0.0.1:5000",
+          target: backend,
           ws: true,
           changeOrigin: true,
-          secure: false,
+          secure: true,
         },
         "/photon": {
           target: "https://photon.komoot.io",

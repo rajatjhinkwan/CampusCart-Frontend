@@ -437,7 +437,7 @@ const deg2rad = (deg) => {
           <p style={{ color: "#64748B", marginTop: 6, fontSize: "16px" }}>Items and services available in {city}</p>
         </div>
         <a href="/browse" style={{ background: "#fff", border: "1px solid #E2E8F0", color: "#1E293B", padding: "10px 20px", borderRadius: "10px", textDecoration: "none", fontWeight: 600, fontSize: "14px", transition: "0.2s" }}>
-          View Map
+          Browse all
         </a>
       </div>
       
