@@ -190,7 +190,7 @@ nav a {
   margin-top: 3px;
 }
 .market-tile i {
-  background: url("/categories.webp") no-repeat;
+  background-repeat: no-repeat;
   background-size: 300% 200%;
   width: 54%;
   max-width: 128px;

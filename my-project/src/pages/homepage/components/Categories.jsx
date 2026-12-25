@@ -27,6 +27,7 @@ export default function Categories() {
             <i
               aria-hidden="true"
               style={{
+                backgroundImage: `url("${import.meta.env.BASE_URL}categories.webp")`,
                 backgroundPosition: `${(index % 3) * 50}% ${index < 3 ? 0 : 100}%`,
               }}
             />
